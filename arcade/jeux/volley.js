@@ -77,7 +77,7 @@
   const gauss = s => (alea(s) + alea(s) + alea(s) + alea(s) - 2) * 1.7, joueur = (id, x, z, v) => ({ id, x, z, hx: x, hz: z, cx: x, cz: z, vx: 0, vz: 0, v, y: 0, pose: "pret", fin: 0, cote: 1 });
   function creer(n, graine, elan, retards) {   // retards : les derniers écarts du joueur au lever, repris d'un niveau à l'autre
     const T = tour(n), s = {
-      retards: retards || [], cal: 0,
+      retards: retards || [], cal: 0, tenues: [],
       n, T, graine: (Math.abs(Math.floor(graine || 1)) | 0) || 7, t: 0, tr: 0, acc: 0, ph: "fiche", tp: 0, b: null, vol: null, sg: 1, choix: -1, por: 0, opt: [], tir: null, mire: { x: 0, z: 3.6 }, cible: { x: 0, z: 3.6 }, vise: 0,
       pour: T.depart || 0, contre: T.depart || 0, corde: 0, faits: [], serie: 0, pile: 0, arme: false, mult: elan ? 1.5 : 1, bonus: 0, sco: 0, ech: 0, qR: -1, tempo: 0, hC: [], hO: [], tenu: false, saute: null, ap: -1, vent: 0, or: 0, zone: null, si: 0,
       mot: null, evt: [], fini: false, reussi: false, varies: {}, stats: { points: 0, smashs: 0, feintes: 0, contres: 0, parfaits: 0, serie: 0 },
@@ -121,7 +121,7 @@
   /* --- Vos gestes --- */
   // Le doigt guide le réceptionneur dès que la poche vient, ou va venir, chez vous.
   const guidable = s => /servA|recoit|recA|passA|vol|pause/.test(s.ph);
-  function guider(s, x, z) { if (!guidable(s)) return false; s.R.cx = borne(x, -HW - 0.5, HW + 0.5); s.R.cz = borne(z, -HD - 0.6, -0.6); s.R.guide = 1; return true; }
+  function guider(s, x, z) { if (!guidable(s)) return false; s.joue = 1; s.R.cx = borne(x, -HW - 0.5, HW + 0.5); s.R.cz = borne(z, -HD - 0.6, -0.6); s.R.guide = 1; return true; }
   function recevoir(s) {
     const v = s.vol; let r = s.R, d = Math.hypot(r.x - v.b[0], r.z - v.b[2]); for (const p of s.nous) { const e = Math.hypot(p.x - v.b[0], p.z - v.b[2]) + 0.55; if (p !== s.R && e < d && e < 1.1) { d = e; r = p; } }
     if (d > REG.rs) return tomber(s, -1, v.type === "service" ? "Ace…" : v.type === "soutien" ? "Contré !" : v.type === "feinteA" ? "Feinté !" : "Au sol…", v.type);
@@ -145,6 +145,7 @@
   }
   // Poser le doigt : i, l'attaquant choisi (-1 : aucun en particulier). Avant la passe, il choisit ; ensuite, il reprend la main sur celui qui s'élance.
   function appuyer(s, i) {
+    s.joue = 1;
     if (s.ph === "fiche") return false; s.tenu = true; s.tenuT = s.tr; if (/monte|elan|saut/.test(s.ph)) s.appuis++; if (s.ph === "monte") { s.choix = i >= 0 ? i : s.choix >= 0 ? s.choix : parDefaut(s); s.tempo = s.vol.T - s.vol.t; placerAppui(s, s.opt[s.choix]); ev(s, "choix", s.opt[s.choix].x, 0, s.opt[s.choix].z); } return true;
   }
   const parDefaut = s => { let m = 0, e = -9; s.opt.forEach((o, i) => { const v = Math.min(3, ...s.CO.map(p => Math.abs(p.x - o.x))) - (o.id === "ar" ? 0.6 : 0); if (v > e + 0.01) { e = v; m = i; } }); return m; };
@@ -158,9 +159,11 @@
     if (T.bloc) { const aspire = s.ap >= 0 && s.ap !== i && !s.lit; s.bloque = { t: s.t + T.rc + (aspire ? 0.16 : 0) + (s.qR === 2 ? 0.05 : 0), x: B[0] * 0.97 + gauss(s) * 0.12 }; if (aspire) s.CO.forEach(p => { p.leurre = s.t; }); } placerDefense(s, o); phase(s, "elan");
   }
   function viser(s, x, z) { const m = s.mire; if (Math.hypot(x - m.x, z - m.z) > 0.001) s.vise += Math.hypot(x - m.x, z - m.z); m.x = borne(x, -HW - 0.12, HW + 0.12); m.z = borne(z, s.T.coups > 1 ? 1 : 2.3, HD + 0.15); }
+  // Cinq appuis de suite tenus aussi longtemps, à trois centièmes près : c'est une machine, ou un doigt qui bat la mesure sans regarder ; la durée d'une passe, elle, change à chaque fois. La frappe part alors molle.
+  const mecanique = s => { const L = s.tenues; return L.length === 5 && Math.max(...L) - Math.min(...L) < 0.03; };
   // Lever le doigt : frappe pendant le saut, contre pendant l'attaque adverse, rien sinon.
   function lacher(s) {
-    s.tenu = false; if (s.ph === "saut") { if (s.tp < REG.saut * REG.tot) return false; frapper(s); return true; }
+    if (s.tenu) { s.tenues.push(s.tr - s.tenuT); if (s.tenues.length > 5) s.tenues.shift(); } s.tenu = false; if (s.ph === "saut") { if (s.tp < REG.saut * REG.tot) return false; frapper(s); return true; }
     if (s.ph === "monte" && s.choix >= 0) { const q = s.opt[s.choix].qui; dire(s, "Tenez !", 0, { x: q.x, y: 2.5, z: q.z }); return false; }
     if (s.ph === "elan") { dire(s, "Tenez !", 0, { x: s.elan.o.qui.x, y: 2.5, z: s.elan.o.qui.z }); return false; }
     if (s.ph === "passA" && s.T.contre && !s.saute) { const e = s.vol.t - s.vol.T - s.cal; if (e < -0.45) return false; s.saute = { e }; const c = s.contreur; geste(s, c, "contre", 0.6); c.saut = { t: s.t, d: 0.62, h: 0.85 }; ev(s, "saut", c.x, 0, c.z); return true; } return false;
@@ -186,7 +189,7 @@
   const allure = s => { if (s.ph === "saut") { const u = ecartSaut(s) / 0.2; return mel(0.95, REG.ral, Math.exp(-u * u)); } if (s.ph === "passA" && s.T.contre && s.tenu && !s.saute) { const u = (s.vol.t - s.vol.T) / 0.2; return mel(1, 0.5, Math.exp(-u * u)); } return s.ph === "vol" && s.tir.fort && !s.calme && s.tr - s.tir.tr0 < REG.fige ? 0.16 : 1; };
   const NOMS = { ligne: "Ligne !", diagonale: "Diagonale !", feinte: "Feinte !", lob: "Lob !", blockout: "Block-out !", smash: "Smash !", arriere: "Arrière !" };
   function frapper(s, oublie) {
-    const T = s.T, E = s.elan, o = E.o, a = o.qui, e = ecartSaut(s) - s.cal, tot = e < 0; if (!oublie && Math.abs(e) < 0.16) { s.retards.push(e + s.cal); caler(s); } let q = oublie || s.appuis > 2 || s.tr - s.tenuT < 0.25 ? 0 : qualite(s, e), genre = coupDe(s, s.cible.x, s.cible.z); if (s.qR === 0 || !s.appuis) q = Math.min(q, 1); const de = [s.b[0], s.b[1], s.b[2]];
+    const T = s.T, E = s.elan, o = E.o, a = o.qui, e = ecartSaut(s) - s.cal, tot = e < 0; if (!oublie && Math.abs(e) < 0.16) { s.retards.push(e + s.cal); caler(s); } const mec = !oublie && mecanique(s); let q = oublie || mec || s.appuis > 2 || s.tr - s.tenuT < 0.25 ? 0 : qualite(s, e), genre = coupDe(s, s.cible.x, s.cible.z); if (s.qR === 0 || !s.appuis) q = Math.min(q, 1); const de = [s.b[0], s.b[1], s.b[2]];
     if (q === 0) genre = !oublie && tot && T.coups > 1 ? "feinte" : genre === "feinte" ? "feinte" : "molle"; const sup = s.arme && q > 0; if (q > 0) s.arme = false; const barre = genre === "barre" || genre === "molle" && couvreMur(s, s.cible.x, s.cible.z);
     // Où elle tombe : dispersion, frappe longue quand on lève un peu tard, feinte ramenée derrière le filet.
     const D = REG.disp[q] * (genre === "feinte" ? 0.7 : 1); let tx = s.cible.x + gauss(s) * D, tz = s.cible.z + gauss(s) * D; if (genre === "feinte") tz = borne(tz, 0.8, REG.court - 0.15); else if (q === 1 && !tot) tz += 0.35; if (genre === "molle") tz = Math.max(2.2, tz);
@@ -198,7 +201,7 @@
     if (barre && !sup) { r.res = "contre"; r.fin = Tr * -de[2] / (tz - de[2]); } else if (genre === "blockout") { r.res = "blockout"; r.fin = Tr * -de[2] / (tz - de[2]); } else if (Math.abs(tx) > HW + 0.06 || tz > HD + 0.06) r.res = "dehors";
     else defendre(s, r); for (const p of s.CO) if (p.z < 1.1 && Math.abs(p.x - de[0]) < 1.9) { p.saut = { t: s.t - 0.16, d: 0.66, h: 0.8 }; geste(s, p, "contre", 0.55); }
     r.lu = !r.sup && r.res === "defendu" && s.hC.slice(-2).filter(c => c === coup).length > 1; s.hC.push(coup); if (q === 2) { s.pile++; s.mult = Math.min(4, s.mult + 0.5); if (s.pile >= REG.sup) { s.pile = 0; s.arme = true; r.armer = 1; } } else s.pile = 0;
-    dire(s, oublie ? "Trop tard" : sup ? "Super smash !" : q === 2 ? "Pile !" : tot ? (q ? "Un peu tôt" : genre === "feinte" ? "Feinte" : "Trop tôt") : q ? "Un peu tard" : "Trop tard", sup ? 2 : q === 2 ? 1 : q ? 0 : genre === "feinte" ? 0 : -1, { x: a.x, y: a.y - 0.45, z: a.z });
+    dire(s, oublie ? "Trop tard" : mec ? "Lisez la passe" : sup ? "Super smash !" : q === 2 ? "Pile !" : tot ? (q ? "Un peu tôt" : genre === "feinte" ? "Feinte" : "Trop tôt") : q ? "Un peu tard" : "Trop tard", sup ? 2 : q === 2 ? 1 : q ? 0 : genre === "feinte" ? 0 : -1, { x: a.x, y: a.y - 0.45, z: a.z });
     a.pose = "tir"; a.tirT = s.tr; a.fin = s.t + 0.5; a.chute = { t: s.t, y: a.y }; s.tenu = false; phase(s, "vol"); ev(s, "frappe", ...de, sup ? 3 : q); return true;
   }
   const couvreMur = (s, x, z) => { const B = s.elan.B, xn = auFilet({ x: B[0], z: B[2] }, x, z); return murs(s).some(([u, v]) => xn > u + 0.08 && xn < v - 0.08) && z < REG.loin; };
@@ -258,21 +261,24 @@
   function issue(T, pour, contre, corde, nb) { if (T.corde) return corde >= T.but ? 1 : corde <= -T.eux || nb >= T.lim ? -1 : 0; if (T.ecart) { const m = Math.max(pour, contre), d = pour - contre; return m >= T.but && Math.abs(d) >= T.ecart || m >= T.but + 3 ? (d > 0 ? 1 : -1) : 0; } return pour >= T.but ? 1 : contre >= T.eux ? -1 : 0; }
   const etat = s => issue(s.T, s.pour, s.contre, s.corde, s.faits.length), balle = s => s.ph === "fiche" ? 0 : issue(s.T, s.pour + 1, s.contre, s.corde + 1, s.faits.length + 1) > 0 ? 1 : issue(s.T, s.pour, s.contre + 1, s.corde - 1, s.faits.length + 1) < 0 ? -1 : 0;
   // Le score est une seule somme : chaque point gagné y verse ce qu'il annonce sous son mot. La qualité des coups et le multiplicateur font la part libre.
-  // Avant la victoire : 480 pour le chemin fait et un quart de la part libre, toujours sous 1 000. Au point de la victoire, la prime complète : 1 000, toute la part libre et l'écart. Le tout fois l'échelle.
+  // Une victoire vaut 1 000, toute la part libre et l'écart. Cette somme se gagne point après point (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) :
+  // chaque point verse la part du chemin qu'il fait vers la victoire (PART), le dernier paie le reste. Un match perdu garde tout ce qu'il a gagné ; sans un seul geste, rien ne se verse. Le tout fois l'échelle.
+  const PART = 0.96;
   const BOUT = [1, 0.88, 0.82, 0.76, 0.88, 0.86, 0.82, 0.88, 0.79, 0.77]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
-  function libre(s) {
+  function libre(s, u) {   // u : la part du chemin déjà faite ; la qualité des coups est comptée au rythme tenu
     const T = s.T, n = s.stats.points, b = Math.max(0, s.bonus - REG.pts.base * n) * REG.ech * (ECH[s.n] || 1) / (T.corde ? 5 : Math.max(4.2, (T.but - (T.depart || 0)) * (T.zones || T.double || T.seq || T.or ? 0.72 : 1)));
-    return b + (s.reussi ? 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre)) : 0);
+    return b / Math.max(0.05, u || 1) + 45 * Math.max(0, (T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre));
   }
+  const plein = (s, l) => { const w = 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))); return Math.min(w, 2000) + (BOUT[s.n] || 1) * Math.max(0, w - 2000); };   // ce que vaut une victoire
   function verser(s) {
-    const T = s.T, l = libre(s), u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(s.stats.points / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0)), av = s.sco;
-    const w = 1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900))), v = s.reussi ? Math.min(w, 2000) + (BOUT[s.n] || 1) * Math.max(0, w - 2000) : Math.min(990, 480 * Math.min(1, u) + 0.24 * l); s.sco = Math.min((s.reussi ? 3000 : 990) * coef(s.n), Math.max(av + (s.gagnant > 0 ? 10 : 0), Math.round(v * coef(s.n) / 10) * 10)); return s.sco - av;
+    const T = s.T, u = s.reussi ? 1 : borne(T.corde ? borne(s.corde / T.but, 0, 1) * 0.5 + borne(s.stats.points / 10, 0, 1) * 0.5 : (s.pour - (T.depart || 0)) / (T.but - (T.depart || 0)), 0, 1), l = libre(s, u), av = s.sco;
+    const w = plein(s, l), k = s.reussi ? 1 : PART * u; if (s.gagnant > 0 && s.joue) s.sco = Math.max(av, Math.min(3000 * coef(s.n), Math.max(av + 1, Math.round(w * k * coef(s.n))))); return s.sco - av;
   }
   const score = s => s.sco;
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de la prime de victoire si l'on continue au même rythme. À la fin, c'est le score.
   function enVue(s) {
-    const T = s.T, d = T.depart || 0; if (s.dernier || s.fini || !s.stats.points) return s.sco; const u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.7 + borne(s.stats.points / 10, 0, 1) * 0.3 : borne((s.pour - d) / (T.but - d), 0, 1), l = libre(s) + 45 * Math.max(0, T.corde ? 0 : T.ecart ? s.pour - s.contre - 1 : T.eux - s.contre);
-    return s.sco + u * Math.max(0, (1000 + (l < 1200 ? l : 1200 + 800 * (1 - Math.exp((1200 - l) / 900)))) * coef(s.n) - s.sco);
+    const T = s.T, d = T.depart || 0; if (s.dernier || s.fini || !s.stats.points) return s.sco; const u = T.corde ? borne(s.corde / T.but, 0, 1) * 0.7 + borne(s.stats.points / 10, 0, 1) * 0.3 : borne((s.pour - d) / (T.but - d), 0, 1), l = libre(s);
+    return s.sco + u * Math.max(0, plein(s, l) * coef(s.n) - s.sco);
   }
   /* --- Un pas de temps --- */
   function bouger(s, p, dt) {
@@ -895,7 +901,7 @@
       // Les points d'en face : autant de croix qu'on peut encore leur laisser.
       const e = 21; for (let i = 0; i < T.eux; i++) { const x = W - 26 - (T.eux - 1 - i) * e, on = i < s.contre; ctx.beginPath(); ctx.arc(x, 24, 7.6, 0, 6.3); ctx.fillStyle = on ? "#E2543F" : "rgba(255,251,242,.2)"; ctx.fill(); if (on) { ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - 3, 21); ctx.lineTo(x + 3, 27); ctx.moveTo(x + 3, 21); ctx.lineTo(x - 3, 27); ctx.stroke(); } } texte(ctx, T.E.nom, W - 26 - (T.eux - 1) * e - 15, 25, 12, C, "right");
     }
-    function motVif() { const m = s.mot; if (!m || clos && !rejeu) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.65 : m.c === 2 ? 0.95 : 0.85; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 66, 590), m.c === 2 ? 33 : m.c < 0 ? 26 : 23, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); if (m.g) crier("+" + m.g.toLocaleString("fr-FR") + (s.reussi ? ", prime comprise" : ""), borne(p[0], s.reussi ? 100 : 40, W - (s.reussi ? 100 : 40)), borne(p[1] - (calme ? 0 : 10 * t), 66, 590) + 30, 21, "#FFFFFF", e); ctx.restore(); }
+    function motVif() { const m = s.mot; if (!m || clos && !rejeu) return; const t = s.tr - m.t0, d = m.c === 0 ? 0.65 : m.c === 2 ? 0.95 : 0.85; if (t > d || t < 0) return; const p = pt3(m.x, m.y, m.z), e = calme ? 1 : t < 0.12 ? 0.6 + 4.2 * t : 1.1 - Math.min(0.1, (t - 0.12) * 0.8); ctx.save(); ctx.globalAlpha = borne((d - t) * 6, 0, 1); crier(m.t, p[0], borne(p[1] - (calme ? 0 : 10 * t), 66, 590), m.c === 2 ? 33 : m.c < 0 ? 26 : 23, m.c === 2 ? "#FFE27A" : m.c === 1 ? "#5CF0A0" : m.c < 0 ? "#FF9C86" : "#FFFFFF", e); if (m.g) crier("+" + m.g.toLocaleString("fr-FR") + (s.reussi ? ", victoire" : ""), borne(p[0], s.reussi ? 100 : 40, W - (s.reussi ? 100 : 40)), borne(p[1] - (calme ? 0 : 10 * t), 66, 590) + 30, 21, "#FFFFFF", e); ctx.restore(); }
     // Le multiplicateur, collé au joueur que vous tenez ; il saute quand il monte.
     function multiplicateur() { if (s.mult !== multV) { if (s.mult > multV) multT = th.tv(); multV = s.mult; } if (s.mult <= 1 || /monte|vol/.test(s.ph) || clos) return; const a = th.moi(); if (!a || s.ph === "res") return; const sg = a.x > 0 ? -1 : 1, saute = /elan|saut/.test(s.ph), p = pt3(a.x + sg * (saute ? -0.75 : 0.8), saute ? a.y + 0.25 : 0.35, a.z), e = calme ? 1 : 1 + 0.5 * Math.max(0, 1 - (th.tv() - multT) * 3); crier("x" + String(s.mult).replace(".", ","), borne(p[0], 24, W - 24), p[1], 15 + 3 * (s.mult - 1), s.mult >= 3 ? "#FFE27A" : "#8FE3FF", e); }
     // L'aide : un mot et un doigt, jusqu'au premier geste réussi, puis plus jamais de la partie.

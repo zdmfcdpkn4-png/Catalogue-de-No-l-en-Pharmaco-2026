@@ -488,6 +488,7 @@
         if (TERRAIN.route) TERRAIN.route(ctx, ex, ey, s, calme);
         // Sous la route : le talus dans l'ombre.
         ctx.fillStyle = degrade(ctx, 0, YR, 0, BAS, 0, "#B9A6F0", 1, "#7A63C9"); ctx.beginPath(); ctx.moveTo(pts[0][0], BAS); for (const p of pts) ctx.lineTo(p[0], p[1] + 10); ctx.lineTo(pts[pts.length - 1][0], BAS); ctx.closePath(); ctx.fill();
+        if (root.PharmacoMondes && root.PharmacoMondes.talus) root.PharmacoMondes.talus(ctx, pts, ex(0), YR + altVelo(s.x) * S * EX, 10, BAS);
         ctx.strokeStyle = "rgba(255,251,242,.3)"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); for (let i = Math.ceil((s.x - 3.4) / 1.7); i * 1.7 <= s.x + 6; i++) { const X = ex(i * 1.7), Yt = ey(i * 1.7) + 17 + (i * 37 % 11); ctx.moveTo(X, Yt); ctx.lineTo(X + 7, Yt); } ctx.stroke();
       }
       /* Les instruments, posés dans le ciel : le flacon de réserve, la vitesse, le rythme, et le compte-tours avec la vitesse engagée. */

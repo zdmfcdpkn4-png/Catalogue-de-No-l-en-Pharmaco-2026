@@ -50,17 +50,18 @@ window.PharmacoArcadeJeux = [
 ];
 
 // Libération par lots (demande du pharmacien, 31 décembre) : quatre bornes et la borne rétro le 6 janvier, puis cinq tous les deux jours, à 0 h, heure de
-// Paris ; coupe par coupe, pour que chaque lot en ouvre au moins une. Seule table des dates : la page, les coupes et api/arcade.js la lisent ici.
+// Paris ; coupe par coupe, pour que chaque lot en ouvre au moins une. Ordre revu par lui le même jour : les bornes les plus abouties d'abord, celles à
+// retoucher à la fin (vélo le 18, voile le 20, bobsleigh et saut à ski le 22). Seule table des dates : la page, les coupes et api/arcade.js la lisent ici.
 window.PharmacoArcadeLots = [
   ["2027-01-06", "bowling flipper blisters pastilles"],
-  ["2027-01-08", "ski bobsleigh sautski hockey patinage"],
+  ["2027-01-08", "volley badminton tennis handball basket"],
   ["2027-01-10", "labyrinthe gelule minigolf arc curling"],
-  ["2027-01-12", "natation kayak surf aviron voile"],
-  ["2027-01-14", "volley badminton tennis handball basket"],
-  ["2027-01-16", "penalty rugby velo escalade biathlon"],
-  ["2027-01-18", "tir boxe duel escrime judo"],
-  ["2027-01-20", "haies halterophilie athletisme gym twirling"],
-  ["2027-01-22", "plongeon seringue etageres tour chariots"],
+  ["2027-01-12", "tir boxe duel escrime judo"],
+  ["2027-01-14", "haies halterophilie athletisme gym twirling"],
+  ["2027-01-16", "plongeon seringue etageres tour chariots"],
+  ["2027-01-18", "penalty rugby velo escalade biathlon"],
+  ["2027-01-20", "natation kayak surf aviron voile"],
+  ["2027-01-22", "ski bobsleigh sautski hockey patinage"],
   ["2027-01-24", "caisses serpent pharmadoku"],
 ].map(([d, b]) => [d, b.split(" ")]);
 window.PharmacoArcadeTous = window.PharmacoArcadeJeux;

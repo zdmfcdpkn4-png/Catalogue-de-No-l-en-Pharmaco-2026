@@ -58,7 +58,7 @@ if (process.argv[2] === 'points') {
     let av = 0, som = 0, rate = 0; const s = partie(PROFILS[nom], n, 300 + i * 53, nom === 'sansfaute' ? 1 : forme(), s => {
       let g = 0, bon = false; for (const [k, v] of s.evt) { if (k === 'touche' || k === 'perime' || k === 'rival') g += v.pts; if (k === 'touche' && (v.zone === 0 || v.zone === 1)) bon = true; if (k === 'fin' && v && s.T.but[0] === 'rang') g += s.res.prime; }
       som += g; if (Math.abs(s.score - av - g) > 1e-6) faux(n, 'affiché ' + g + ', gagné ' + (s.score - av)); if (bon) { tirs++; if (av >= 1000 * s.T.coef) apres++; if (s.score <= av) { if (av >= 3000 * s.T.coef) plein++; else faux(n, 'bonne flèche muette à ' + av); } } av = s.score; });
-    if (som !== J.score(s)) faux(n, 'somme ' + som + ', score ' + J.score(s)); if (J.score(s) % 10 || s.reussi && J.score(s) < 1000 * s.T.coef) faux(n, 'score ' + J.score(s));
+    if (som !== J.score(s)) faux(n, 'somme ' + som + ', score ' + J.score(s)); if (J.score(s) % 1 || s.reussi && J.score(s) < 1000 * s.T.coef) faux(n, 'score ' + J.score(s));
   }
   console.log(tirs + ' bonnes flèches sur 23 niveaux, dont ' + apres + ' après 1 000 :', ko, 'écart entre le « + », le bandeau et la somme ;', plein, 'au plafond de 3 000', ko ? '(À CORRIGER)' : '(conforme)'); process.exit(ko ? 1 : 0);
 } else if (process.argv[2] === 'montee') {
@@ -87,7 +87,7 @@ if (process.argv[2] === 'points') {
   const K = +(process.argv[3] || 2000); let max = 0, ko = 0, arret = 0;
   for (let i = 0; i < K; i++) {
     const n = i % 32, s = J.creer(n, 77 + i * 19, i % 3 === 0), r = alea(); let t = 0, av = '', depuis = 0; while (!s.fini && s.t < 400) { if (s.t >= t) { if (alea() < 0.5) { J.appui(s, alea() < 0.3); if (alea() < 0.6) J.tirer(s, alea() * 1.4); if (alea() < 0.2) J.choisir(s, ['large', 'double', 'vent'][Math.floor(alea() * 3)]); } else J.relache(s); t = s.t + alea() * (0.1 + 5 * r); } J.viser(s, gauss() * 0.02, gauss() * 0.02); J.pas(s, 1 / 60); s.evt.length = 0; const c = s.k + s.phase; if (c !== av) { av = c; depuis = s.t; } arret = Math.max(arret, s.t - depuis); if (s.C.some(c => !isFinite(c.x) || !isFinite(c.y)) || !isFinite(s.ax)) { ko++; break; } }
-    max = Math.max(max, s.t); if (!s.fini || !isFinite(s.score) || J.score(s) % 10 || J.score(s) > 3000 * (1 + n / 2) || s.reussi && J.score(s) < 1000 * (1 + n / 2)) ko++;
+    max = Math.max(max, s.t); if (!s.fini || !isFinite(s.score) || J.score(s) % 1 || J.score(s) > 3000 * (1 + n / 2) || s.reussi && J.score(s) < 1000 * (1 + n / 2)) ko++;
   }
   console.log(K + ' parties au hasard sur 32 niveaux :', ko, 'bloquée ou aberrante ; la plus longue dure', Math.round(max), 's ; la plus longue phase', arret.toFixed(1), 's', ko ? '(À CORRIGER)' : '(conforme)'); process.exit(ko ? 1 : 0);
 } else {

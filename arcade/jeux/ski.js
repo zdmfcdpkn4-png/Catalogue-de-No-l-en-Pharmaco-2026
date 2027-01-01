@@ -137,7 +137,8 @@
     else if (e <= REGL.parfaite) { s.st.receptions = (s.st.receptions || 0) + 1; j.pousseR = (j.pousseR || 0) + 1.7 * (1 - .4 * e / REGL.parfaite); j.elan = Math.max(j.elan, .7); j.sec = -.6; geste(s, 1, 0); compter(s); s.C.saut = 1.5; dit(s, "reception", { nat: 1, q: 1 }); }
     else { const x = (e - REGL.parfaite) / (REGL.travers - REGL.parfaite); j.v *= 1 - .03 - .11 * x; j.sec = .35 + .5 * x; s.C.sec = (s.C.sec || 0) + .5; geste(s, x > .5 ? -1 : 0); faute(s); dit(s, "reception", { nat: 1, q: x > .5 ? -1 : 0 }); }
   }
-  function unPas(s) {
+  function unPas(s) { avancer(s); if (s.trace && !s.etalon) verser(s); }
+  function avancer(s) {
     const dt = PAS, j = s.j, p = s.p; if (s.fini) return; s.t += dt;
     // Le doigt : durée d'appui, puis temps écoulé depuis qu'on l'a levé.
     if (s.app) { if (!j.app) j.tenu = 0; j.tenu += dt; j.app = true; } else { if (j.app) { j.lache = 0; j.bon = j.tenu >= REGL.tenu; j.app = false; } j.lache += dt; }
@@ -277,21 +278,32 @@
   }
   const POIDS = [.5, .15, .2, .15], note = s => { const q = bilanPoints(s); return Math.max(0, POIDS[0] * q.g + POIDS[1] * q.mult + POIDS[2] * q.prec + POIDS[3] * q.b); }; // chrono, multiplicateur, précision, bonus
   /* La descente sans faute, skiée une fois par le guide au ras des piquets, sans en toucher, donne l'étalon de la note : elle vaut 2 500, quel que soit le niveau. Mieux faire reste possible, jusqu'à 3 000. */
-  const PARFAITS = {}; function parfait(n) { if (PARFAITS[n]) return PARFAITS[n]; const s = creer(n, 0, {}); let k = 0; while (!s.fini && k++ < 90000) { if (s.inter) { suivante(s); continue; } const c = conseil(s, { ras: .75, leve: .12, net: .2 }); s.dir = c.dir; s.app = c.app; unPas(s); s.evt.length = 0; } return PARFAITS[n] = Math.max(.3, note(s)); }
+  const PARFAITS = {}; function parfait(n) { if (PARFAITS[n]) return PARFAITS[n]; const s = creer(n, 0, {}); s.etalon = true; let k = 0; while (!s.fini && k++ < 90000) { if (s.inter) { suivante(s); continue; } const c = conseil(s, { ras: .75, leve: .12, net: .2 }); s.dir = c.dir; s.app = c.app; unPas(s); s.evt.length = 0; } return PARFAITS[n] = Math.max(.3, note(s)); }
   // La racine : arriver à temps en passant ses portes, même larges, mène à la troisième étoile ; le ras, l'œuf et les centièmes font le reste.
-  function score(s) {
+  // s.vu : le score affiché et rendu, à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche). À chaque geste ou porte qui compte, il rejoint les neuf dixièmes
+  // de ce que vaut déjà la descente, chrono et précision compris ; l'arrivée paie le reste. Il ne redescend jamais, et une descente manquée garde tout ce qu'elle a gagné.
+  const PART = .9, score = s => s.vu || 0;
+  function verser(s) { const v = bareme(s), bout = s.fin && s.reussi; if (!bout && v <= (s.acquis || 0)) return; s.acquis = v; s.vu = Math.max(s.vu || 0, Math.floor(bout ? v : Math.max(v, PART * enVue(s, 1)))); }
+  function bareme(s) {
     // passe : une porte manquée se paie deux fois, au chrono et aux points. fautes : piquet bousculé, porte prise large, ampoule laissée, bosse ou réception ratée.
-    const p = s.p, m = p.manches || 1, dix = v => Math.round(v * p.coef / 10) * 10, av = p.doses ? borne((s.pris || 0) / s.but, 0, 1) : borne(s.st.portes / (s.G.length * m), 0, 1), vif = dix(Math.min(940, 560 * av + 380 * Math.min(1, s.mulS / plein(s.gestes, 1))));
+    const p = s.p, m = p.manches || 1, dix = v => Math.round(v * p.coef), av = p.doses ? borne((s.pris || 0) / s.but, 0, 1) : borne(s.st.portes / (s.G.length * m), 0, 1), vif = dix(Math.min(940, 560 * av + 380 * Math.min(1, s.mulS / plein(s.gestes, 1))));
     if (!s.fin && !s.fini || !s.reussi) return vif; const passe = s.G.length ? 1 - (s.manqT || 0) / (s.G.length * m) : 1; let v = REGL.base + 1500 * Math.pow(note(s) / parfait(s.n), .42) * passe ** 3;  if (v > 2250 && v < 2500) { const u = (v - 2250) / 250, k = p.haut || .3; v = 2250 + 250 * u * (k + (1 - k) * u ** (p.raide || 4)); } // haut : au-dessus de l'or, le platine se mérite davantage ; l'or et le sans-faute ne bougent pas
-    if (s.fautes || s.manqT || s.st.chutes) v = Math.min(v, 2430); return Math.max(vif, dix(Math.min(3000, v))); // une vraie erreur coûte la quatrième étoile
+    if (s.fautes || s.manqT || s.st.chutes) v = Math.min(v, 2400 + Math.max(0, v - 2400) * .05); return Math.max(vif, dix(Math.min(3000, v))); // une vraie erreur coûte la quatrième étoile
   }
 
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
   const auBout = (x, a, typ) => x + (1 - a) * (a > 0.02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a de la partie : le total attendu ; typ, celui d'une bonne partie ordinaire
-  function enVue(s) {
-    const v = score(s), p = s.p, m = p.manches || 1, clos = s.fin || s.inter; if (s.fini || clos && s.manche === m - 1) return v; const u = clos ? 1 : borne(s.j.z / s.L, 0, 1), a = (s.manche + u) / m, t = s.tt + s.pen;
+  // juste : 1 pour le compte du haut, qui retranche ce que perd une descente filant vers l'échec, et ne donne rien à qui se laisse glisser.
+  function enVue(s, juste) {
+    const v = bareme(s), p = s.p, m = p.manches || 1, clos = s.fin || s.inter; if (s.fini || clos && s.manche === m - 1) return score(s); const u = clos ? 1 : borne(s.j.z / s.L, 0, 1), a = (s.manche + u) / m, t = s.tt + s.pen;
     const f = Object.assign({}, s, { fin: 1, reussi: true, total: auBout(t, u, s.obj), manqT: (s.manqT || 0) + (clos ? 0 : s.manq), schuss: auBout(s.schuss, a, s.trace.schuss * m * .7), relances: auBout(s.relances, a, s.trace.relances * m * .7), pris: Math.max(s.but || 0, Math.round(auBout(s.pris || 0, a, (p.doses || 0) * .85))) });
-    if (m > 1) f.avance = auBout(s.chronos.reduce((x, q) => x + q[1] - q[0], 0) + (clos ? 0 : u * s.riv.tf - t), a, m * .5); return v + a * (score(f) - v);
+    if (m > 1) f.avance = auBout(s.chronos.reduce((x, q) => x + q[1] - q[0], 0) + (clos ? 0 : u * s.riv.tf - t), a, m * .5); return v + a * (bareme(f) * (juste ? mel(1, tenue(s, f, a), a) * actif(s, Math.max(a, .05)) : 1) - v);
+  }
+  const actif = (s, a) => borne(Math.max(s.mulS / plein(s.gestes, 1) / a / .2, ((s.p.doses ? (s.pris || 0) / s.p.doses : s.st.portes / (s.G.length * (s.p.manches || 1))) / a - .35) / .2), 0, 1); // portes passées et suites de gestes, au rythme tenu
+  // Une descente qui file vers l'échec vaut moins, et d'autant moins que le but est loin : portes manquées, retard sur le temps à battre, ampoules laissées.
+  function tenue(s, f, a) {
+    const p = s.p, m = p.manches || 1, lim = p.non || REGL.non, q = s.G.length ? auBout(f.manqT, a, 0) / (s.G.length * m) : 0, t = f.tableau ? f.tableau.map(x => x.t).sort((x, y) => x - y)[2] : s.obj;
+    return (q > lim ? Math.max(0, 1 - q) / (1 - lim) : 1) * (m > 1 ? Math.exp(Math.min(0, f.avance) / (s.trace.t * m) * 4) : p.doses ? borne(auBout(s.pris || 0, a, s.but) / s.but, 0, 1) : Math.exp(-4 * Math.max(0, f.total / t - 1)));
   }
 
   /* ===== LE DESSIN ===== */
@@ -858,7 +870,7 @@
     const arret = boucle(() => {
       if (mort) return; const t = heure(); let dt = Math.max(0, Math.min(.25, (t - vieux) / 1000)); vieux = t; if (document.hidden) return; horl += dt; lent = dt > .041 ? lent + dt : Math.max(0, lent - dt * 2); if (lent > 1 && ALLEGE.cran < 2) { ALLEGE.cran++; lent = 0; }
       if (!regle && !s.fini) { if (s.inter) { suivante(s); sc.recaler(); toast = petit = interm = null; mots.rel = mots.coup = null; vols.length = 0; affE = 0; bout = false; note("Deuxième manche", Y); } lireGestes(dt); if (attend > 0) attend = s.app || s.dir ? 0 : attend - dt; else reste += dt * (ral > 0 && s.fin ? 1 - .5 * Math.sin(3.1416 * borne(ral / .9, 0, 1)) : 1); ral = Math.max(0, ral - dt); let k = 0; while (reste >= PAS && k++ < 40 && !s.fini && !s.inter) { unPas(s); reste -= PAS; } if (k >= 40) reste = 0; mener(dt); suivreF(); } else if (regle) mener(dt);
-      ecouter(); const v = score(s); if (v > dernier && !regle) { if (!s.fin && sauter && v - dernier >= 10) pops.push({ v: v - Math.max(0, dernier), a: 0, x: sauter }); dernier = v; if (o.onScore) o.onScore(v, vueE = Math.round(enVue(s) / 10) * 10); } else if (!regle) { const en = Math.round(enVue(s) / 10) * 10; if (en !== vueE) { vueE = en; if (o.onScore) o.onScore(dernier, en); } } sauter = 0; if (!bout && !s.fin && s.j.z > s.L * .84) { bout = true; dire("Tout donner !", "#FF9A5C", 27); }
+      ecouter(); const v = score(s); if (v > dernier && !regle) { if (!s.fin && sauter && v - dernier >= 1) pops.push({ v: v - Math.max(0, dernier), a: 0, x: sauter }); dernier = v; if (o.onScore) o.onScore(v, vueE = Math.round(enVue(s))); } else if (!regle) { const en = Math.round(enVue(s)); if (en !== vueE) { vueE = en; if (o.onScore) o.onScore(dernier, en); } } sauter = 0; if (!bout && !s.fin && s.j.z > s.L * .84) { bout = true; dire("Tout donner !", "#FF9A5C", 27); }
       if (!regle && !s.fin && !natDit) { const b = s.E.find(q => !q.fait); if (b && (b.z - s.j.z) / Math.max(6, s.j.v) < 2.1 && b.z > s.j.z) { natDit = 1; note("Bosse en schuss : gardez l'équilibre", Y); } }
       if (grandMur && !grandMur.dit && s.j.z > grandMur.z - s.j.v * .9 && !s.fin) { grandMur.dit = 1; if (s.j.z < grandMur.z + 5) dire("Le mur : " + Math.round(Math.atan(grandMur.m) * 57.3) + " degrés", CREME, 25); }
       const da = Math.min(dt, .05), j = s.j, G = [j.z, j.x, j.h]; if (!regle && attend <= 0 && s.depart <= 0 && !s.fini) { j.z += j.v * Math.cos(j.a) * reste; j.x += j.v * Math.sin(j.a) * reste; if (j.air > 0) j.h = Math.max(0, j.h + j.vy * reste); }

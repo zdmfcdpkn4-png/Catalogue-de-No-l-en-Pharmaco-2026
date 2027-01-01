@@ -89,7 +89,7 @@
   function creer(n, graine, mem) {
     const p = plan(n), h = alea(graine || 1), mir = p.lieu === "piste" ? 1 : h() < .5 ? 1 : -1, T = route(p, mir), M = mem || {}, sh = M.maillots || {};
     const s = { p, h, T, mir, t: 0, acc: 0, mem: M, j: { moi: 1, z: 0, x: 0, v: 12, nom: "Vous", eq: 9 }, R: [], ord: [], res: 100, tient: false, vit: 5, coupe: 0, cad: 0, but: 0, veut: false, btn: /clm|equipe/.test(p.type) ? "" : p.type === "descente" ? "frein" : "att", vue: p.vues[0][1], mult: 1, ic: 0, jg: null, pied: 0, cale: 0, sens: 0, tSens: -9, couche: false, gestes: 0, parf: 0, choix: p.fixe ? 1 : 0, D: p.fixe || RV.dev, tCote: 0, flux: 0, causeF: "Au plein", cause1: "", tCause: 0, cran0: -1, elan: 0, fougue: -1, fElan: 0, iso: 0, iti: 0, choc: (p.choc || []).slice(), att: false, tAtt: 0, rouge: false, frein: false, abri: 1, w: 0, sprinte: 0, arret: 0, secoue: 0, hors: 0, penche: 0, derape: 0, dvx: 0,
-      place: p.nb + 1, serie: 0, style: 0, vent: (p.vent || [0, 0]).slice(), vlat: p.vent ? p.vent[1] : 0, obs: [], virs: T.vir.map(v => Object.assign({ e: 0, m: 0 }, v)), iv: 0, pts: 0, caisse: 0, reste: 0, acquis: false, gains: [], iq: 0, ecarts: 0, roule: 0, bonB: 0, bras: false, pen: 0, bonus: { or: !!sh.or, gel: !!sh.gel, eff: !!sh.eff },
+      place: p.nb + 1, serie: 0, style: 0, vent: (p.vent || [0, 0]).slice(), vlat: p.vent ? p.vent[1] : 0, obs: [], virs: T.vir.map(v => Object.assign({ e: 0, m: 0 }, v)), iv: 0, pts: 0, caisse: 0, vu: 0, reste: 0, acquis: false, gains: [], iq: 0, ecarts: 0, roule: 0, bonB: 0, bras: false, pen: 0, bonus: { or: !!sh.or, gel: !!sh.gel, eff: !!sh.eff },
       fini: false, reussi: false, cause: "", evt: [], lignes: [], st: { depasses: 0, cordes: 0, abri: 0, pointe: 0, maillots: 0, victoires: 0 }, tAbri: 0, immobile: 0, acide: 0, onde: 0, phO: h() * 6.3 };
     s.un = BAR.style / REF[p.i][0]; peupler(s); objets(s); trier(s); s.place = rang(s); s.R.forEach(r => { r.dev = r.z > s.j.z; }); if (!p.fixe) s.vit = braquet(s.j.v); else s.vit = 1; s.cad = cadence(s.j.v, s.D[s.vit]); return s;
   }
@@ -140,10 +140,13 @@
   const rang = s => { let r = 1; for (const q of s.R) if (q.ta || q.z > s.j.z) r++; return r; };
   const devant = (s, r, larg) => { const A = s.ord; for (let i = r.k - 1, c = 0; i >= 0 && c < 9; i--, c++) { const q = A[i], dz = q.z - r.z; if (dz > 14) return null; if (dz > .25 && Math.abs(q.x - r.x) < larg) return q; } return null; };
   const dire = (s, k, q) => { if (s.evt.length < 40) s.evt.push(Object.assign({ k }, q)); };
-  // Le score se gagne à vue : tout passe par ici, en dizaines entières, et rend exactement ce que le score du haut vient de gagner. x : en points du premier niveau.
+  // Le score se gagne à vue : tout passe par ici, à l'unité près (s.caisse : le barème ; s.vu : le score du haut). x : en points du premier niveau.
   // Tant que l'objectif n'est pas acquis il reste sous mille : les gains s'amincissent en approchant, sans jamais s'arrêter d'un coup.
-  const encaisser = (s, x) => { const c = s.p.coef, haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(10, Math.round(s.reste / 10) * 10), Math.floor(place / 10) * 10); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
-  const marquer = (s, v, geste) => { const g = v * (1 + .5 * (s.mult - 1)); s.style += g; if (geste) s.mult = Math.min(RV.multMax, s.mult + .5); return encaisser(s, g * s.un); };
+  const encaisser = (s, x) => { const c = s.p.coef, haut = (s.acquis ? 2990 : BAR.plafond) * c, place = haut - s.caisse; s.reste = Math.max(-20 * c, s.reste + x * c * (s.acquis ? 1 : borne(place / c / 200, .12, 1))); const g = Math.min(Math.max(1, Math.round(s.reste)), Math.floor(place)); if (g <= 0) return 0; s.reste -= g; s.caisse += g; return g; };
+  const marquer = (s, v, geste) => { const g = v * (1 + .5 * (s.mult - 1)); s.style += g; if (geste) s.mult = Math.min(RV.multMax, s.mult + .5); encaisser(s, g * s.un); return crediter(s, 1); };
+  // Le compte du haut (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : à chaque geste réussi, un point au moins, il rejoint les neuf dixièmes de ce que vaut
+  // déjà l'étape, place, chrono et braquet compris ; l'arrivée paie le reste. Il ne redescend jamais, même étape perdue. Rend ce que le score vient de gagner.
+  const PART = .9; function crediter(s, mini) { const d = Math.max(mini, Math.floor(s.fini ? s.caisse : PART * prevoir(s, 1)) - s.vu); if (d > 0) s.vu += d; return Math.max(0, d); }
   // L'objectif atteint : la prime, nommée, complète jusqu'à mille s'il en manque.
   const acquerir = (s, mot) => { if (s.acquis) return 0; s.acquis = true; s.reste = 0; const g = encaisser(s, Math.max(BAR.prime, 1000 - s.caisse / s.p.coef)); s.gains.push([mot, g]); return g; };
   // Au chrono, la part du temps visé qu'un bon coureur a déjà consommée à chaque dixième du parcours (mesurée par l'étalon).
@@ -151,7 +154,7 @@
   // Une faute fait perdre trois paliers sur six : on la sent, mais une seule ne ruine pas l'étape.
   const casser = s => { s.ecarts++; s.mult = Math.max(1, s.mult - 1.5); };
   const avance = s => { const p = s.p; return p.tq ? borne((p.tq - s.t - s.pen) / (p.tq - p.tp), 0, 1.3) : p.type === "crit" ? borne((s.pts - p.but) / (p.pm - p.but), 0, 1) : borne((p.but - s.place) / Math.max(1, p.but - 1), 0, 1); };
-  const score = s => s.caisse;
+  const score = s => s.vu;
 
   /* ----- les coureurs de la course ----- */
   // La chance de se rattraper : en seconde moitié, tant que le joueur est derrière l'objectif, ceux qui le précèdent de peu lèvent le pied. Dès qu'il y est, plus rien : la victoire, elle, se gagne.
@@ -271,7 +274,7 @@
     const v = s.virs[s.iv]; s.virC = null; if (v) { if (j.z >= v.a && j.z < v.b) { s.virC = v; v.e += Math.abs(j.x - lire(s.T.li, j.z)); v.m++; } else if (j.z >= v.b) { if (s.vue === "dos" && p.lieu !== "piste" && v.m && v.e / v.m < .85 && !v.sale) { s.st.cordes++; dire(s, "corde", { g: marquer(s, p.type === "descente" ? 48 : 40, 1) }); } s.iv++; } }
     // Coureurs dépassés, une fois chacun ; plusieurs d'un coup en danseuse : belle attaque.
     if (p.type !== "equipe") for (const r of s.R) if (r.dev && !r.ta && j.z > r.z + .6) { r.dev = false; s.st.depasses++; let g = marquer(s, 4); s.passes = (s.passes || 0) + 1; if (r.craq > 0 && r.riv && s.att) { g += marquer(s, 40, 1); dire(s, "punit", { r, g }); r.craq += 3; } else { dire(s, "passe", { r, g }); if (r.riv && s.att && p.type === "col" && r.craq <= 0 && s.h() < .55) r.att = Math.max(r.att, 3.5); } if (s.att && s.passes === 4) dire(s, "rafale", { g: marquer(s, 50, 1) }); }
-    if (s.iq < 3 && j.z >= p.L * (s.iq + 1) / 4) { s.iq++; dire(s, "quart", { n: s.iq, g: encaisser(s, BAR.quart) }); }
+    if (s.iq < 3 && j.z >= p.L * (s.iq + 1) / 4) { s.iq++; dire(s, "quart", { n: s.iq, g: (encaisser(s, BAR.quart), crediter(s, 1)) }); } else if (s.iq === 3 && j.z >= p.L * .94) { s.iq++; dire(s, "quart", { n: 4, g: crediter(s, 1) }); }
     // Sommets à points, temps intermédiaires : le même portique au bord de la route, un enjeu avant l'arrivée.
     if (p.som && j.z >= p.som[s.iso]) { const pl = rang(s); s.iso++; if (pl <= 6) dire(s, "sommet", { pl, g: marquer(s, [70, 55, 40, 25, 15, 10][pl - 1], 1) }); else dire(s, "sommet", { pl, g: 0 }); }
     if (p.tq && j.z >= p.L * (s.iti + 1) / 3 && s.iti < 2) { const e = p.tq * TEMPO(p, j.z) - s.t - s.pen; s.iti++; dire(s, "inter", { n: s.iti, e, g: e > 0 ? marquer(s, borne(20 + e * 20, 20, 60), 1) : 0 }); }
@@ -328,22 +331,30 @@
   function solder(s, T1) {
     const p = s.p;
     const G = s.gains, e = n => n + (n > 1 ? "e" : "er"), vg = v => v.toFixed(2).replace(".", ","), plus = (mot, x) => { if (x > 0) { const g = encaisser(s, x); if (g) G.push([mot, g]); } };
-    const [rg, rt, rb] = REF[p.i], du = v => .8 + .2 * v, net = Math.round(100 * s.bonB / Math.max(.1, s.roule)); acquerir(s, p.tq ? "Temps tenu" : p.type === "crit" ? "Objectif : " + p.but + " points" : "Objectif : dans les " + p.but);
+    const [rg, rt, rb] = REF[p.i], du = v => .8 + .2 * v, part = 100 * s.bonB / Math.max(.1, s.roule), net = Math.round(part); acquerir(s, p.tq ? "Temps tenu" : p.type === "crit" ? "Objectif : " + p.but + " points" : "Objectif : dans les " + p.but);
     if (p.tq) plus(vg(p.tq - T1) + " s d'avance", (BAR.place + BAR.chrono + BAR.bras) * (.45 + .55 * avance(s))); else plus(p.type === "crit" ? s.pts + " points de sprint" : e(s.place) + " de l'étape", BAR.place * du(avance(s)));
     if (!p.tq) plus("Chrono : " + vg(T1) + " s", (BAR.chrono + (p.tr[p.tr.length - 1][1] >= 3 ? BAR.bras : 0)) * borne(1 - (T1 - rt) / (.06 * rt), 0, 1.4)); /* au sommet, personne ne lève les bras : le chrono le paie */ const u = Math.min(1, s.style / rg); plus("Beaux gestes : " + Math.round(100 * u) + " %", (BAR.soin + (p.fixe ? BAR.braquet : 0)) * borne((u - .5) / .5, 0, 1));
-    if (!p.fixe) plus("Bon braquet : " + net + " % du temps", BAR.braquet * borne((net / 100 / rb - .4) / .6, 0, 1)); const q = Math.max(0, s.ecarts - (REF[p.i][3] || 0)); plus(q ? pl(q, "petit écart", "petits écarts") : "Conduite propre", BAR.net[q] || 0); if (s.bras) plus("Bras levés", BAR.bras);
+    if (!p.fixe) plus("Bon braquet : " + net + " % du temps", BAR.braquet * borne((part / 100 / rb - .4) / .6, 0, 1)); const q = Math.max(0, s.ecarts - (REF[p.i][3] || 0)); plus(q ? pl(q, "petit écart", "petits écarts") : "Conduite propre", BAR.net[q] || 0); if (s.bras) plus("Bras levés", BAR.bras);
   }
+  // Ce que l'arrivée paie vraiment : chaque ligne garde sa part de ce qui restait à verser ; leur somme est exactement ce que gagne le score.
+  function repartir(s) { const tot = s.gains.reduce((a, x) => a + x[1], 0), du = crediter(s, 0); let r = du; s.gains.forEach((x, i) => { const v = i === s.gains.length - 1 ? r : Math.min(r, Math.round(du * x[1] / (tot || 1))); x[1] = v; r -= v; }); s.gains = s.gains.filter(x => x[1] > 0); }
   // Où en est la partie, pour les étoiles du bandeau : les points acquis, plus la part déjà méritée de l'arrivée si l'on continue au même rythme (le vrai bilan, sur une copie). À l'arrivée, c'est le score.
   const auBout = (x, a, typ) => x + (1 - a) * (a > .02 ? mel(typ, x / a, a) : typ);   // x acquis au bout de la part a du parcours : le total attendu ; typ, celui d'un bon parcours ordinaire
-  function enVue(s) {
-    if (s.fini) return s.caisse; const p = s.p, a = borne(s.j.z / p.L, 0, 1), [rg, rt] = REF[p.i];
+  const enVue = s => s.fini ? s.vu : prevoir(s, 0);
+  // La valeur de l'étape au rythme tenu. juste : 1 pour le compte du haut, où une étape qui file vers l'échec vaut d'autant moins que le but est loin (temps, points de sprint ou mètres), et où garder le doigt posé sans jamais passer une vitesse ne gagne presque rien ; 0 pour les étoiles, objectif supposé tenu.
+  function tenue(s, a, t) {
+    const p = s.p; if (p.tq) return mel(1, Math.exp(-4 * Math.max(0, t / p.tq - 1)), a); if (p.type === "crit") return borne(auBout(s.pts, (s.il || 0) / 4, p.but) / p.but, 0, 1);
+    if (s.place <= p.but) return 1; const q = s.R.map(r => r.z).sort((x, y) => y - x)[p.but - 1] || 0; return mel(1, Math.exp(-4 * Math.max(0, q - s.j.z) / Math.max(40, s.j.z)), a);
+  }
+  function prevoir(s, juste) {
+    const p = s.p, a = borne(s.j.z / p.L, 0, 1), [rg, rt] = REF[p.i];
     const f = Object.assign({}, s, { gains: [], reussi: true, t: auBout(s.t, p.tq ? TEMPO(p, s.j.z) : a, p.tq ? mel(p.tp, p.tq, .4) : rt * 1.03), style: auBout(s.style, a, rg * .8), pts: p.type === "crit" ? Math.max(p.but, Math.min(p.pm, auBout(s.pts, (s.il || 0) / 4, p.but * 1.2))) : s.pts, place: Math.min(s.place || 1, p.but || 1) });
-    solder(f, f.t + f.pen); return s.caisse + a * (f.caisse - s.caisse);
+    solder(f, f.t + f.pen); return s.caisse + a * (f.caisse * (juste ? tenue(s, a, f.t + f.pen) * borne(s.style / (rg * Math.max(a, .03)) / .25, 0, 1) * (p.fixe || s.gestes ? 1 : .35) : 1) - s.caisse);
   }
   // L'arrivée : la place ou le temps, puis le classement général et les maillots.
   function conclure(s, cause) {
     const { p, j, mem } = s; s.fini = true; s.cause = cause; const T1 = s.t + s.pen; s.reussi = !cause && (p.tq ? T1 <= p.tq : p.type === "crit" ? s.pts >= p.but : s.place <= p.but);
-    if (s.reussi) { s.st.victoires = 1; solder(s, T1); }
+    if (s.reussi) { s.st.victoires = 1; const fin = borne((j.z - p.L) / Math.max(1, j.v), 0, PAS); s.t -= fin; solder(s, T1 - fin); s.t += fin; repartir(s); } // les points comptent l'instant exact du passage, entre deux pas
     const G0 = mem.general || (mem.general = { moi: 0 }); for (const q of RIVAUX) { const r = s.R.find(r => r.riv === q); let e; if (r) e = (r.ta || s.t + (p.L - r.z) / Math.max(5, r.v)) - T1; else e = (p.tq || 60) * (1.005 - .22 * (q.plat - 1) + .035 * (s.h() - .5)) - T1 + (p.tq ? 0 : 60 - (p.tq || 60)); if (p.tq && cause) e = 0; G0[q.nom] = (G0[q.nom] || 0) + borne(e, -25, 25); }
     s.general = [["Vous", 0]].concat(RIVAUX.map(q => [q.nom, G0[q.nom]])).sort((a, b) => a[1] - b[1]); s.rangG = s.general.findIndex(q => q[0] === "Vous") + 1;
     const M = mem.maillots || (mem.maillots = {}), gagne = []; const pose = (k, on, off) => { if (on && !M[k]) { M[k] = 1; gagne.push(k); } else if (off) M[k] = 0; };
@@ -830,7 +841,7 @@
     let cahot = 0; function lire2() {   // cahot : le dernier pavé entendu
       for (const e of s.evt) {
         if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(e.k, { combo: (s.mult - 1) * 4 });
-        if (e.k === "passe2" && e.tenu) gain(e.g, "Bonne cadence", "#7BE8B0"); else if (e.k === "quart") gain(e.g, ["Premier quart", "Mi-course", "Dernier quart"][e.n - 1], C); else if (e.k === "abri") gain(e.g, p.fixe ? "Dans la roue" : "À l'abri", "#8FE0FF"); else if (e.k === "passe2") { appris++; if (e.parfait) { dire2("Bien passé", "#7BE8B0", 1.1, 1, e.g); vib("coup"); flash("#7BE0B0", .22); semer(8, xj, yj - 30, ["#7BE8B0", C, Y], .7); if (window.PharmacoBilan && PharmacoBilan.serie) try { PharmacoBilan.serie(Math.round((s.mult - 1) * 2)); } catch (_) {} } else { dire2("Passé", Y, .7); gain(e.g, "Vitesse passée", Y); } } else if (e.k === "faute") { dire2(e.libre ? "Pédalez !" : e.gros ? "Trop dur" : "Trop petit", "#FF9A7A", .9, -1); vib("rate"); } else if (e.k === "pied") { dire2("Pied à terre", "#FF9A7A", 1.2, -1); vib("boum"); secousse = .5; } else if (e.k === "sommet") { const t = e.pl + (e.pl > 1 ? "e" : "er") + " au sommet"; if (e.g) { gain(e.g, t, Y); vib("bravo"); flash(Y, .28); semer(16, xj, yj - 60, FETE); } else dis(t, P, 1.4); } else if (e.k === "inter") { const t = "Temps " + e.n + " : " + (e.e >= 0 ? "▲ " : "▼ ") + sg(Math.abs(e.e)) + " s"; if (e.g) { gain(e.g, t, "#7BE8B0"); vib("ok"); } else dis(t, "#FF9A7A", 1.8); } else if (e.k === "choc") { dis("Accrochage devant !", "#FF8A6A", 1.8); vib("rate"); }
+        if (e.k === "passe2" && e.tenu) gain(e.g, "Bonne cadence", "#7BE8B0"); else if (e.k === "quart") gain(e.g, ["Premier quart", "Mi-course", "Dernier quart", "Dernière ligne droite"][e.n - 1], C); else if (e.k === "abri") gain(e.g, p.fixe ? "Dans la roue" : "À l'abri", "#8FE0FF"); else if (e.k === "passe2") { appris++; if (e.parfait) { dire2("Bien passé", "#7BE8B0", 1.1, 1, e.g); vib("coup"); flash("#7BE0B0", .22); semer(8, xj, yj - 30, ["#7BE8B0", C, Y], .7); if (window.PharmacoBilan && PharmacoBilan.serie) try { PharmacoBilan.serie(Math.round((s.mult - 1) * 2)); } catch (_) {} } else { dire2("Passé", Y, .7); gain(e.g, "Vitesse passée", Y); } } else if (e.k === "faute") { dire2(e.libre ? "Pédalez !" : e.gros ? "Trop dur" : "Trop petit", "#FF9A7A", .9, -1); vib("rate"); } else if (e.k === "pied") { dire2("Pied à terre", "#FF9A7A", 1.2, -1); vib("boum"); secousse = .5; } else if (e.k === "sommet") { const t = e.pl + (e.pl > 1 ? "e" : "er") + " au sommet"; if (e.g) { gain(e.g, t, Y); vib("bravo"); flash(Y, .28); semer(16, xj, yj - 60, FETE); } else dis(t, P, 1.4); } else if (e.k === "inter") { const t = "Temps " + e.n + " : " + (e.e >= 0 ? "▲ " : "▼ ") + sg(Math.abs(e.e)) + " s"; if (e.g) { gain(e.g, t, "#7BE8B0"); vib("ok"); } else dis(t, "#FF9A7A", 1.8); } else if (e.k === "choc") { dis("Accrochage devant !", "#FF8A6A", 1.8); vib("rate"); }
         else if (e.k === "derny") { dire2("Sprint libre !", Y, 1.2); vib("coup"); } else if (e.k === "decroche") dire2("Trop loin", "#FF9A7A", .9, -1);
         else if (e.k === "attaque") { vib("coup"); semer(6, 180, 430, [C, Y], .6); } else if (e.k === "rouge") { dis(p.type === "equipe" ? "Cuit ! L'équipe vous attend : +1 s" : "Cuit ! Levez le doigt, soufflez", "#FF8A6A", 2.4); vib("rate"); secousse = .3; } else if (e.k === "relance") dis("Relancé !", "#7BE0B0", 1.1); else if (e.k === "mieux") dis("La force revient", "#7BE0B0", 1.4);
         else if (e.k === "musette") { gain(e.g, "Musette attrapée"); vib("ok"); flash(Y, .3); semer(14, 180 + 60 * Math.sign(j.x), 380, FETE); } else if (e.k === "rate") dis("Musette manquée", P, 1.4); else if (e.k === "trou") { dis(e.bidon ? "Un bidon perdu !" : "Nid-de-poule !", "#FF8A6A", 1.2); vib("rate"); secousse = .5; } else if (e.k === "crevaison") { dis("Crevaison : roue changée", "#FF8A6A", 1.8); vib("boum"); } else if (e.k === "chute") { dis("Sortie de route !", "#FF8A6A", 1.7); vib("boum"); secousse = .7; semer(16, 180, 450, ["#C9A27A", "#8E6A50"]); }
@@ -957,7 +968,7 @@
     const arret = boucle(borne0 => {
       const ici = performance.now(), d0 = avant ? (ici - avant) / 1000 : borne0; let dt = d0 > .5 ? borne0 : d0; avant = ici; cadencer(d0); if (ALLEGE.cran === 2) reduire(); horl += dt; secousse = Math.max(0, secousse - dt * 1.6); eclat = Math.max(0, eclat - dt * 1.4); dessins++;
       if (depart > 0) { depart = geste || horl > 8 ? depart - dt : Math.max(p.fixe ? 3.4 : .5, depart - dt);   // personne au guidon ? la course part seule au bout de huit secondes
-        if (depart <= 0) { s.choix = 0; s.vit0 = s.vit; accorder(); vib("coup"); } } else if (!clos) { auClavier(dt); pas(s, dt); lire2(); if (window.PharmacoArcadeSon) { PharmacoArcadeSon.etat({ vitesse: s.j.v }); const c = s.sN ? Math.floor(s.j.z / 1.7) : 0; if (c && c !== cahot) PharmacoArcadeSon.evt(s.surLisse ? "paveL" : "pave", { force: .5 }); cahot = c; } const v = score(s), en = Math.round(enVue(s) / 10) * 10; if (v !== direct || en !== vueE) { direct = v; vueE = en; if (opt.onScore) opt.onScore(v, en); } if (s.fini) { clos = true; tFin = 0; s.veut = false; } }
+        if (depart <= 0) { s.choix = 0; s.vit0 = s.vit; accorder(); vib("coup"); } } else if (!clos) { auClavier(dt); pas(s, dt); lire2(); if (window.PharmacoArcadeSon) { PharmacoArcadeSon.etat({ vitesse: s.j.v }); const c = s.sN ? Math.floor(s.j.z / 1.7) : 0; if (c && c !== cahot) PharmacoArcadeSon.evt(s.surLisse ? "paveL" : "pave", { force: .5 }); cahot = c; } const v = score(s), en = Math.round(enVue(s)); if (v !== direct || en !== vueE) { direct = v; vueE = en; if (opt.onScore) opt.onScore(v, en); } if (s.fini) { clos = true; tFin = 0; s.veut = false; } }
       if (clos) { tFin += dt; dt *= calme ? 1 : tFin < 1.1 ? .3 : 1; if (!s.cause && s.arret <= 0) { s.tient = false; s.att = s.frein = false; j.v = Math.max(5, j.v - 2.2 * dt); if (p.lieu !== "piste") j.z = Math.min(T.fin - 60, j.z + j.v * dt); for (const r of s.R) if (!r.ta) { r.z += r.v * dt; if (r.z > p.L) r.ta = s.t; } else if (coteV() && r.x > j.x - .8 && Math.abs(r.z - j.z) < 6) { r.x = Math.max(-p.demi + .4, r.x - 2.4 * dt); r.z += (j.v + (r.z > j.z ? .8 : -.8)) * dt; } else r.z = Math.min(T.fin - 40, r.z + Math.max(6, r.v = r.v - 1.5 * dt) * dt); if (p.lieu === "piste") j.z += j.v * dt; trier(s); } if (tFin > (s.reussi ? 4.4 : 2.9)) return rendre(); }
       image(dt);
     });

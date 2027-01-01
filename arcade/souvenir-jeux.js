@@ -2,10 +2,10 @@
    niveau 1 reste le jeu du concours. jeux.js n'est pas modifié : le temps d'une partie, ses tables de réglages exposées (_coeur.REGL_TENNIS, REGL_MINIGOLF
    et MG_PLANS) reçoivent ce qui suit, puis sont rendues.
    Tennis : neuf adversaires, du « régulier » à la « légende » (table ADVERSAIRES). L'automate lit la balle après un temps de réaction, la suit puis l'anticipe,
-   apprend les rebonds, place mieux sa spatule, se trompe de moins en moins et finit par viser loin de vous. Entre deux points seulement, il hausse ou baisse
-   un peu son jeu selon les derniers points (forme, huit dixièmes de niveau au plus).
-   Minigolf : neuf parcours de cinq trous (PARCOURS), un trou de plus en plus étroit, des points selon le par. Un trou manqué de loin élargit un peu le
-   suivant, un trou bien joué le resserre ; jamais pendant un coup.
+   apprend les rebonds, place mieux sa spatule, se trompe de moins en moins et finit par viser loin de vous. Son niveau ne dépend pas du score (règle de la salle,
+   31 décembre : la forme, qui l'ajustait d'après les derniers points, est retirée).
+   Minigolf : neuf parcours de cinq trous (PARCOURS), un trou de plus en plus étroit, des points selon le par. Le rayon du trou ne dépend que du niveau
+   (le coup de pouce d'après les trous finis est retiré le 31 décembre, même règle).
    PharmacoSouvenirJeux.monter(jeu, n, C) : n de 1 à 9 ; rend null (autre jeu), ou { options, geste, sol, mots, teintes, oter }, voir souvenir-mondes.js ;
    bowling : { jeu } , une partie à lancer à la place de celle de jeux.js (souvenir-bowling.js).
    Banc et tableau de suivi, sans navigateur : node outils/arcade/souvenir-etalon.js tennis|minigolf. */
@@ -35,7 +35,7 @@
     // Une balle part vers lui, vitesse (vx, vy) : il ne la lira qu'après son temps de réaction, avec l'erreur tirée pour ce coup.
     const part = (vx, vy) => { const [x, y] = source(M); M.b = { x, y, vx, vy }; lit = M.t + P.reac * (0.8 + 0.4 * Math.random()); const k = ouvre(vx, vy) / P.v0, f = Math.random() < P.faute; M.err = f ? (Math.random() < 0.5 ? -1 : 1) * (M.demi + DEMIJ + 6 + 22 * Math.random()) : borne(gauss() * P.ecart * k, -60, 60); M.effet = f ? 0 : P.effet * (0.6 + 0.4 * Math.random()); M.suivi.coups++; if (f) M.suivi.fautes++; };
     // Le point s'achève : sur les cinq derniers, il hausse ou baisse un peu son jeu, sans à-coup.
-    const compter = (pour, contre) => { if (pour + contre <= M.pour + M.contre) { M.pour = pour; M.contre = contre; return; } derniers.push(pour > M.pour ? 1 : -1); if (derniers.length > 5) derniers.shift(); M.pour = pour; M.contre = contre; M.forme += borne(derniers.reduce((a, x) => a + x, 0) / 5 - M.forme, -0.3, 0.3); P = auNiveau(borne(n + 0.8 * M.forme, 1, 9)); };
+    const compter = (pour, contre) => { if (pour + contre <= M.pour + M.contre) { M.pour = pour; M.contre = contre; return; } derniers.push(pour > M.pour ? 1 : -1); if (derniers.length > 5) derniers.shift(); M.pour = pour; M.contre = contre; }; // Le niveau de l'automate ne bouge pas avec le score : les parties restent comparables (règle de la salle, 31 décembre).
     function avancer() {
       M.t += PAS; if (relire) relire(M, compter); const b = M.b; libre = !b; if (!b) return;
       if (M.t >= lit) {
@@ -143,7 +143,8 @@
   // Les points d'un trou selon l'écart au par : trou en un, trois sous le par… Les mots, eux, sont ceux du jeu.
   const GAINS = { un: 400, e: [[-3, 380], [-2, 330], [-1, 260], [0, 190], [1, 130], [2, 85], [3, 55], [4, 35]], fond: 20 }, gains = par => Array.from({ length: 12 }, (_, i) => { const c = i + 1; if (c === 1) return GAINS.un; const g = GAINS.e.find(q => q[0] === c - par); return g ? g[1] : c - par < -3 ? 380 : GAINS.fond; });
   // Le coup de pouce : ce que le trou courant gagne ou perd de rayon, d'après les trous finis.
-  const pouce = s => borne(s.carte.reduce((a, c, i) => { const e = c - s.plans[i].par; return a + (e >= 2 ? 0.7 : e < 0 ? -0.35 : 0); }, 0), -0.7, 1.6);
+  // Retiré le 31 décembre (règle de la salle : rien ne s'adapte au joueur) : le rayon reste celui du niveau.
+  const pouce = () => 0;
   const onde = (t, per, ph) => Math.sin(TAU * t / per + (ph || 0)), bouffee = (t, per) => 0.5 + 0.5 * borne(1.5 * onde(t, per), -1, 1);
   // Part rétractée d'une porte : 0 fermée, 1 ouverte ; elle coulisse en un quart de seconde environ.
   const ouverte = (q, t) => { const u = ((t + q[5]) / q[4]) % 1, o = q[6]; return u < o ? doux(Math.min(u, o - u) * q[4] / 0.35) : 0; };
@@ -187,22 +188,81 @@
     const mot = (c, m, x, y) => { const f = CanvasRenderingContext2D.prototype; c.font = "800 9px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; const l = c.measureText(m).width + 12; c.fillStyle = "rgba(255,251,242,.86)"; c.beginPath(); f.roundRect.call(c, x - l / 2, y - 7, l, 14, 7); f.fill.call(c); c.fillStyle = "#26076D"; f.fillText.call(c, m, x, y + 0.5); };
     return { options: { espion: s => { P.E.s = s; } }, sol, mots: Q.mots, teintes: { "#8FB9E6": Q.tapis }, oter: P.oter };
   }
+  /* ================= Ce que dit l'annonce, avant la partie ================= */
+  // Demande du pharmacien, 31 décembre : dire ce qui change à chaque niveau. Les jeux à terrain, variante ou adversaire portent leurs phrases (dit) avec leurs
+  // tables : souvenir-terrains.js, -variantes.js, -adversaires.js, -bowling.js. Ici, les quatre autres, du niveau 2 au niveau 10 : [ce qui change, le geste],
+  // une ligne chacun sur un téléphone de 390 px. N'écrire que ce que le code fait. Un jeu dont le montage rend son propre dit l'emporte sur cette table.
+  // Relecture et mesure des lignes : node outils/arcade/souvenir-annonces.js (écrit outils/arcade/ANNONCES.md).
+  const ANNONCES = {
+    // ADVERSAIRES : rebonds (part des rebonds devinés), reac, effet (côté libre), v0 (vitesse de la balle), faute.
+    tennis: [
+      ["Le régulier devine mal les rebonds", "Du bord de la spatule, passez par le mur"],
+      ["L'amateur éclairé réagit plus tôt", "Croisez : il court encore après la balle"],
+      ["L'intermédiaire lit mieux les murs", "Variez : un mur, puis tout droit"],
+      ["Le confirmé cherche le côté libre", "Revenez au centre après chaque coup"],
+      ["L'avancé devine la plupart des rebonds", "Envoyez-le d'un bord à l'autre"],
+      ["L'expert réagit vite et se trompe peu", "Ne visez pas deux fois le même côté"],
+      ["Le champion joue des balles plus vives", "Placez-vous tôt, puis jouez les angles"],
+      ["Le professionnel lit tous les rebonds", "Le mur ne suffit plus : faites-le courir"],
+      ["La légende réagit presque aussitôt", "Patience : sa faute est rare, guettez-la"],
+    ],
+    // PARCOURS : ce que les cinq trous ont de neuf. Le trou rétrécit aussi à chaque niveau (RT).
+    minigolf: [
+      ["Une patinoire : le comprimé y file loin", "Dosez plus court sur la glace"],
+      ["Par moments, une vague vous repousse", "Attendez qu'elle faiblisse pour jouer"],
+      ["Des pentes dévient, un tronc va et vient", "Sur la pente, visez du côté haut"],
+      ["Des courants, et deux coquillages reliés", "On entre dans l'un, on ressort de l'autre"],
+      ["Le sable freine, la rafale pousse de côté", "Jouez entre deux rafales"],
+      ["Ça circule : murs mobiles et barrières", "Observez leur rythme avant de jouer"],
+      ["De la lave, et un cratère qui attire", "Passez au large, sans traîner"],
+      ["Les astres courbent la trajectoire", "Le comprimé roule loin : dosez court"],
+      ["Carrousel, tourniquets et portes", "Attendez que le passage s'ouvre"],
+    ],
+    // Réglages du niveau (reglages, souvenir.js) : marge (force), large (zone d'élan), fen (verrouillage), houle1 (équilibre). Les quatre durcissent ensemble ;
+    // chaque phrase en met un en avant.
+    halterophilie: [
+      ["Dans le froid, la barre pèse un peu plus", "Prenez votre élan : jauge dans le vert"],
+      ["Comme la houle, la barre tangue", "Corrigez par petites touches"],
+      ["Moins de temps pour bien relâcher", "Guettez le trait doré, puis relâchez"],
+      ["Sous l'eau, la barre monte moins vite", "Tenez l'appui jusqu'au trait doré"],
+      ["La bonne zone d'élan rétrécit encore", "Suivez un aller-retour avant d'appuyer"],
+      ["Le relâcher se joue à presque rien", "Pas de hâte : le trait doré d'abord"],
+      ["Sur le volcan, la barre tangue plus fort", "Ramenez la bulle au centre aussitôt"],
+      ["Même en orbite, la barre pèse lourd", "Sans bon élan, elle peut caler"],
+      ["Force, élan, équilibre : tout est serré", "Assurez chaque geste, l'un après l'autre"],
+    ],
+    // Réglages du niveau : fen (rythme des bras), o2Nage (souffle), zone (culbute), et la durée. Les quatre durcissent ensemble.
+    natation: [
+      ["Eau glacée : le souffle s'épuise plus vite", "Respirez tous les trois coups de bras"],
+      ["Le rythme des bras devient plus strict", "Laissez finir la glisse entre deux bras"],
+      ["La culbute se lance plus près du mur", "À un mètre du mur, elle est parfaite"],
+      ["Au fond des mers, l'air file plus vite", "Gardez le doigt posé pour respirer"],
+      ["Le temps limite se rapproche", "Soignez la coulée après chaque mur"],
+      ["La cadence se resserre encore", "Gauche, droite, sans doubler un bras"],
+      ["Eau brûlante, souffle court", "Respirez avant d'être à court d'air"],
+      ["La zone de culbute devient étroite", "Trop tôt, ce n'est qu'un coup de bras"],
+      ["Rythme, souffle, virage : tout est serré", "Gardez la cadence, respirez à temps"],
+    ],
+  };
   // Un seul montage à la fois : le précédent rend toujours ses tables avant que le suivant pose les siennes.
   let oterDernier = null;
   function monter(jeu, n, coeur) {
-    if (oterDernier) oterDernier(); const x = n < 1 || n > 9 ? null : jeu === "tennis" ? tennis(n, coeur.REGL_TENNIS) : jeu === "minigolf" ? minigolf(n, coeur.REGL_MINIGOLF, coeur) : jeu === "bowling" && window.PharmacoSouvenirBowling ? { jeu: PharmacoSouvenirBowling.jouer(n, coeur), oter() {} } : window.PharmacoSouvenirTerrains ? PharmacoSouvenirTerrains.monter(jeu, n, coeur) : null; if (!x) return null;
+    if (oterDernier) oterDernier(); const x = n < 1 || n > 9 ? null : jeu === "tennis" ? tennis(n, coeur.REGL_TENNIS) : jeu === "minigolf" ? minigolf(n, coeur.REGL_MINIGOLF, coeur) : jeu === "bowling" && window.PharmacoSouvenirBowling ? { jeu: PharmacoSouvenirBowling.jouer(n, coeur), dit: (P => ["Piste de " + P.long + " mètres"].concat(P.dit))(PharmacoSouvenirBowling.PISTES[n - 1]), oter() {} } : window.PharmacoSouvenirTerrains ? PharmacoSouvenirTerrains.monter(jeu, n, coeur) : null, D = (ANNONCES[jeu] || [])[n - 1];
+    if (!x) return D ? { dit: D, oter() {} } : null; if (!x.dit && D) x.dit = D;
     const o = x.oter, une = () => { if (oterDernier !== une) return; oterDernier = null; o(); }; x.oter = oterDernier = une; return x;
   }
   // Ce que le rideau et le bilan disent du niveau en plus du décor (l'adversaire du tennis), et ce qui change d'un niveau à l'autre.
-  const sous = (jeu, n) => { const q = n && window.PharmacoSouvenirTerrains && PharmacoSouvenirTerrains.SOUS[jeu]; return jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : q ? q(n) : ""; }, DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins, et s'adapte entre deux points", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
+  const sous = (jeu, n) => { const q = n && window.PharmacoSouvenirTerrains && PharmacoSouvenirTerrains.SOUS[jeu]; return jeu === "tennis" && n ? "contre " + ADVERSAIRES.nom[n - 1] : q ? q(n) : ""; }, DUR = { tennis: "L'automate lit plus tôt, anticipe mieux, se trompe moins", minigolf: "Cinq trous neufs à chaque niveau, des obstacles de plus en plus vifs, un trou plus étroit", bowling: "Une piste plus longue à chaque niveau, de nouveaux obstacles, des flacons disposés autrement" };
   if (window.PharmacoSouvenirTerrains) Object.assign(DUR, PharmacoSouvenirTerrains.DUR);
   // Avant la partie, chrono pas encore lancé : ce que ce niveau a de nouveau (x.dit). Rend une fonction qui retire la fiche.
   function annoncer(zone, titre, dit, lancer) {
     const d = document.createElement("div"), b = document.createElement("button"), h = document.createElement("b"); let fait = false; d.className = "pj-fiche"; d.style.cssText = "position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:calc(100vw - 28px);max-width:420px;margin:0;padding:22px 18px 20px;box-shadow:0 0 0 100vmax rgba(18,3,58,.55);border:3px solid #ECD567;border-radius:20px;background:#26076D;color:#FFFBF2;text-align:center;font-weight:700;font-size:1.02rem;line-height:1.35;font-family:inherit";
     h.textContent = titre; h.style.cssText = "display:block;margin-bottom:12px;color:#ECD567;font-size:1.4rem;line-height:1.15"; d.append(h); for (const m of dit) { const p = document.createElement("p"); p.textContent = m.replace(/ ([:;!?])/g, "\u00a0$1"); p.style.cssText = "margin:0 0 8px;text-wrap:balance"; d.append(p); }
     b.type = "button"; b.textContent = "Touchez pour jouer"; b.style.cssText = "margin-top:10px;padding:10px 22px;border:0;border-radius:999px;background:#ECD567;color:#26076D;font:inherit;font-weight:800;cursor:pointer"; d.append(b); zone.innerHTML = ""; zone.append(d);
-    const oter = () => { fait = true; document.removeEventListener("keydown", touche, true); d.remove(); }, aller = () => { if (!fait && performance.now() - t0 > 350) { oter(); lancer(); } }, t0 = performance.now(), touche = e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); e.stopPropagation(); aller(); } };
+    const oter = () => { fait = true; document.removeEventListener("keydown", touche, true); d.remove(); }, aller = () => { if (!fait && performance.now() - t0 > 350) { oter(); lancer(); } }, t0 = performance.now(), touche = e => { if (e.key !== " " && e.key !== "Enter" || e.target !== b && e.target.closest && e.target.closest("button,a")) return; e.preventDefault(); e.stopPropagation(); if (e.repeat) return; aller(); if (fait) { document.addEventListener("keydown", tenue, true); document.addEventListener("keyup", lache, true); } },
+      // La touche qui passe l'annonce, si elle reste enfoncée, ne joue pas dans la partie.
+      tenue = e => { if (e.repeat) { e.preventDefault(); e.stopPropagation(); } else lache(); }, lache = () => { document.removeEventListener("keydown", tenue, true); document.removeEventListener("keyup", lache, true); };
     d.addEventListener("click", aller); document.addEventListener("keydown", touche, true); b.focus({ preventScroll: true }); return () => { if (!fait) oter(); };
   }
-  window.PharmacoSouvenirJeux = { annoncer, monter, sous, DUR, ADVERSAIRES, PARCOURS, RT, automate, parcours, gains, YJ };
+  window.PharmacoSouvenirJeux = { annoncer, ANNONCES, monter, sous, DUR, ADVERSAIRES, PARCOURS, RT, automate, parcours, gains, YJ };
 })();

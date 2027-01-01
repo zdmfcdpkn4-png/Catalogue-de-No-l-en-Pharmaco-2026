@@ -79,6 +79,16 @@
         d'où le rappel toujours affiché sous le xylophone, « Aucun son ? Montez le volume et désactivez le mode
         silencieux. », seule réponse possible à un silence que la page ne peut pas détecter (volume à zéro compris).
      4. Onglet à l'arrière-plan : la lecture est arrêtée (Safari suspend le son de toute façon).
+     5. Son bloqué (signalement du 25 décembre, une joueuse sur iPad : ni son ni animation, le chrono courait) : Safari
+        laisse parfois un contexte « running » dont l'horloge ne tourne pas, ou « interrupted » (WebKit 263627, 273511).
+        Garde-fou : pendant une lecture, si l'horloge audio reste figée 0,6 s (1,5 s puis 3 s après des pannes de
+        suite, pour une sortie lente à s'ouvrir), page visible, la lecture est arrêtée
+        sans être décomptée, le bouton « Écouter » revient avec « Le son est bloqué : touchez « Écouter ». », et ce
+        toucher ferme le contexte pour en ouvrir un neuf avant de rejouer ; une fois par lecteur, la parade connue
+        (suspendre puis reprendre le contexte) est d'abord tentée sans toucher. Un second toucher sur « Écouter »
+        sans que le son parte change aussi de contexte. Non couvert : une horloge qui tourne sans que rien ne sorte
+        (WebKit 276687), que la page ne peut pas voir. Contrôlé au banc avec une horloge figée simulée, pas sur un
+        vrai iPad.
 
    SON : une lame de palissandre frappée. Fondamentale, deuxième partiel à la douzième (3 fois la fondamentale :
    accord habituel des lames de xylophone, celles de marimba sont à 4 fois), troisième et quatrième modes
@@ -110,9 +120,9 @@
   const meeple = (c, bord, coiffe) => '<svg viewBox="0 0 100 98"><g transform="translate(5 4)"><path d="' + MEEPLE + '" fill="' + c + '"/><path d="' + MEEPLE + '" fill="rgba(0,0,0,.5)"/></g><path d="' + MEEPLE + '" fill="' + c + '" stroke="' + (bord || "rgba(0,0,0,.6)") + '" stroke-width="2.5"/><path d="' + MEEPLE + '" fill="url(#xy-mg)"/>' + (coiffe || "") + '<path d="M39 13c3-4 8-6 13-5" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="4" stroke-linecap="round" opacity="' + (coiffe ? 0 : 1) + '"/></svg>';
   const DEGRADE = '<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="xy-mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs></svg>';
   const DECORS = ["concert", "meeples", "disco"];
-  const GRAVE = 48, AIGU = 108, LAMES = 8, MAX_NOTES = 400, MAX_COUPS = 1500, VOLUME = 0.8, SALLE = 0.22, AVANCE = 0.12;
+  const GRAVE = 48, AIGU = 108, LAMES = 8, MAX_NOTES = 400, MAX_COUPS = 1500, VOLUME = 0.8, SALLE = 0.22, AVANCE = 0.12, PANNE = [0.6, 1.5, 3];
     const AC = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, sortie = null;
+  let ctx = null, sortie = null, panne = false, pannes = 0; // panne : l'horloge du contexte s'est figée, le prochain éveil en ouvre un autre ; pannes : de suite
 
   /* ---------- La sortie son ---------- */
   // Tirage reproductible (petit générateur à graine) : le bruit de la mailloche et la salle sont les mêmes à chaque page.
@@ -145,6 +155,10 @@
   // verrou de Safari : reprise du contexte et un échantillon de silence joué dans le geste.
   function eveil() {
     if (!AC) return null;
+    if (panne) {                                                  // contexte en panne : on le ferme et on en ouvre un neuf
+      const vieux = ctx; ctx = null; sortie = null; panne = false;
+      try { const p = vieux && vieux.close(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
     try {
       if (!ctx) { ctx = new AC(); sortie = chaine(ctx); }
       if (ctx.state !== "running") {
@@ -365,6 +379,7 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
 .xy-btn.go{color:var(--pressed-on,#ECD567);background:var(--pressed,#26076D);font-size:1.05rem;padding:10px 24px;animation:xy-p 1.1s ease-in-out infinite}
 @keyframes xy-p{50%{box-shadow:3px 3px 0 var(--shadow,#26076D),0 0 0 7px rgba(236,213,103,.75)}}
 .xy-etat{font:600 .7rem/1.3 var(--mono,"IBM Plex Mono",ui-monospace,monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#4E3D7C)}
+.xy.bloque .xy-etat{padding:5px 10px;border-radius:8px;background:#FFE9A8;color:#26076D;font-weight:800;box-shadow:0 0 0 2px #26076D}
 .xy-aide{margin:6px 0 0;text-align:center;font:600 .7rem/1.35 var(--mono,"IBM Plex Mono",ui-monospace,monospace);color:var(--muted,#4E3D7C)}
 .xy.calme .xy-m{display:none}
 .xy.calme .xy-l.on{animation:xy-fc .34s steps(1,end)}
@@ -525,6 +540,7 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
     }
     const permises = Math.max(0, Math.floor(opt.relectures === undefined || opt.relectures === null ? 2 : Number(opt.relectures) || 0));
     let lectures = 0, joue = null, attente = false, garde = 0, monte = true;
+    let bloque = false, touche = false, repare = false;          // son bloqué (horloge figée), toucher resté sans effet, parade déjà tentée
     let calme = false, mq = null;
     const majCalme = () => { calme = Boolean(mq && mq.matches); racine.classList.toggle("calme", calme); };
 
@@ -568,8 +584,9 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
       const r = restantes();
       btn.classList.toggle("go", attente);
       racine.classList.toggle("joue", Boolean(joue));
+      racine.classList.toggle("bloque", attente && bloque);
       if (!AC) { btn.hidden = true; etat.textContent = "Ce navigateur ne sait pas jouer le xylophone."; return; }
-      if (attente) { btn.disabled = false; btn.textContent = "♪ Écouter"; etat.textContent = "Touchez « Écouter » pour lancer l'air."; return; }
+      if (attente) { btn.disabled = false; btn.textContent = "♪ Écouter"; etat.textContent = bloque ? "Le son est bloqué : touchez « Écouter »." : "Touchez « Écouter » pour lancer l'air."; return; }
       if (joue) { btn.disabled = true; btn.textContent = lectures > 1 ? "Réécoute en cours…" : "Écoute en cours…"; etat.textContent = lectures > 1 ? "Réécoutes restantes : " + r : ""; return; }
       if (!lectures) { btn.disabled = false; btn.textContent = "♪ Écouter"; etat.textContent = ""; return; }
       btn.disabled = r < 1;
@@ -623,18 +640,41 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
       J.raf = requestAnimationFrame(image);
     }
 
-    function couper(J, net) {
+    function couper(J, net, tenir) {
       if (!J) return;
-      cancelAnimationFrame(J.raf);
+      cancelAnimationFrame(J.raf); clearInterval(J.veille);
       J.garde.onended = null;
-      const t = ctx.currentTime;
+      const t = J.c.currentTime;
       try { J.bus.gain.cancelScheduledValues(t); J.bus.gain.setValueAtTime(J.bus.gain.value, t); J.bus.gain.linearRampToValueAtTime(0, t + 0.02); } catch (e) {}
       J.src.concat(J.garde).forEach(s => { try { s.stop(net ? t : t + 0.03); } catch (e) {} });
       setTimeout(() => { try { J.bus.disconnect(); } catch (e) {} }, 200);
-      seance("auto");
+      if (!tenir) seance("auto");
+    }
+    // Garde-fou (signalement du 25 décembre, iPad) : Safari laisse parfois un contexte « running » dont l'horloge ne
+    // tourne pas, ou l'interrompt juste après le départ (WebKit 263627, 273511). Sans horloge il n'y a ni son, ni
+    // animation, ni fin de lecture, et le chrono du serveur court. Cette lecture est donc arrêtée sans être décomptée
+    // et le bouton « Écouter » revient, bien visible : le toucher ouvre un contexte neuf (eveil) et relance l'air. La
+    // séance audio reste « playback » jusque-là, pour que la reprise ne la change pas contexte ouvert. Une fois par
+    // lecteur, la parade connue est tentée d'abord sans toucher : suspendre puis reprendre le contexte.
+    function panneSon(J) {
+      if (joue !== J) return;
+      joue = null; couper(J, true, true); repos();
+      lectures = Math.max(0, lectures - 1);
+      attente = true; bloque = true; touche = false; panne = true; pannes++;
+      affiche();
+      if (repare) return;
+      repare = true;
+      const c = J.c, libre = () => monte && attente && bloque && !joue && ctx === c && panne;
+      try {
+        c.suspend().then(() => c.resume()).then(() => {
+          if (!libre() || c.state !== "running") return;
+          const a = c.currentTime;
+          setTimeout(() => { if (libre() && c.state === "running" && c.currentTime > a) { panne = false; demarrer(); } }, 150);
+        }, () => {});
+      } catch (e) {}
     }
     function demarrer() {
-      attente = false; clearTimeout(garde);
+      attente = false; bloque = false; touche = false; clearTimeout(garde);
       if (joue || !monte) return;
       lectures++;
       seance("playback");
@@ -643,10 +683,20 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
       if (D) { bus.gain.setValueAtTime(1, fin - 0.7); bus.gain.linearRampToValueAtTime(0, fin); }
       // Un témoin muet, arrêté à la fin de l'air : sa fin, donnée par l'horloge audio, clôt la lecture.
       const tem = ctx.createOscillator(), muet = ctx.createGain(); muet.gain.value = 0; tem.connect(muet); muet.connect(bus); tem.start(t0); tem.stop(fin);
-      const J = joue = { t0, bus, src: tracer(ctx, bus, part, t0, timbre), garde: tem, iv: 0, il: 0, raf: 0, b: -1 };
+      const J = joue = { c: ctx, t0, bus, src: tracer(ctx, bus, part, t0, timbre), garde: tem, iv: 0, il: 0, raf: 0, b: -1, veille: 0 };
+      // La veille : l'horloge audio doit avancer. Figée trop longtemps, page visible : c'est une panne de son. Le délai
+      // s'allonge après chaque panne de suite (0,6 s, 1,5 s, puis 3 s), pour qu'une sortie lente à s'ouvrir (casque
+      // sans fil) finisse par jouer au lieu d'être déclarée en panne sans fin ; il revient à 0,6 s dès qu'un air a joué.
+      const tolere = PANNE[Math.min(pannes, PANNE.length - 1)] * 1000, c0 = ctx.currentTime;
+      let vu = c0, quand = performance.now();
+      J.veille = setInterval(() => {
+        if (joue !== J) { clearInterval(J.veille); return; }
+        const t = J.c.currentTime, n = performance.now();
+        if (t !== vu || document.hidden) { vu = t; quand = n; if (t - c0 > 0.5) pannes = 0; } else if (n - quand >= tolere) panneSon(J);
+      }, 100);
       tem.onended = () => {
         if (joue !== J) return;
-        joue = null; cancelAnimationFrame(J.raf); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 9000); // la dernière lame finit de sonner (un vibraphone tient longtemps)
+        joue = null; cancelAnimationFrame(J.raf); clearInterval(J.veille); setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 9000); // la dernière lame finit de sonner (un vibraphone tient longtemps)
         seance("auto"); repos(); affiche();
         if (typeof opt.onFin === "function") try { opt.onFin({ lecture: lectures, restantes: restantes() }); } catch (e) {}
       };
@@ -685,7 +735,7 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
         cf.innerHTML = hc; scene.appendChild(cf); setTimeout(() => cf.remove(), 3600);
       }
     }
-    function arreter() { attente = false; clearTimeout(garde); const J = joue; joue = null; couper(J); repos(); if (monte) affiche(); }
+    function arreter() { attente = false; bloque = false; touche = false; clearTimeout(garde); const J = joue; joue = null; couper(J); seance("auto"); repos(); if (monte) affiche(); }
     function demonter() {
       if (!monte) return;
       arreter(); monte = false;
@@ -695,7 +745,12 @@ background:radial-gradient(circle at 33% 27%,#fff6ea 0 9%,#ffb48a 15%,#e8562a 46
     }
     const cache = () => { if (document.hidden && joue) arreter(); };
     document.addEventListener("visibilitychange", cache);
-    btn.addEventListener("click", () => { eveil(); jouer(); });
+    btn.addEventListener("click", () => {
+      if (attente && touche) panne = true;       // second toucher sans que le son parte : ce contexte ne se réveille pas, on en change
+      touche = attente;
+      if (panne) attente = false;                // jouer() se branchera sur le contexte neuf
+      eveil(); jouer();
+    });
     viser(Math.floor(LAMES / 2));
     affiche();
     return { jouer, arreter, demonter, reveler };

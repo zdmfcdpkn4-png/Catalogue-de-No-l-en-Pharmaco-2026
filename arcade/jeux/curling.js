@@ -178,7 +178,7 @@
   const TIRAGES = [2, 3, 3, 11, 8, 1, 5, 6, 6, 4, 10, 2];
   // rnd : l'épreuve (glace, neige, robot, côté de départ), la même pour tous ; ra : l'adversaire, le partenaire et le bras du clavier, au hasard. Sans reac, une seule suite.
   function creer(n, graine, mem, elan, reac, lecon) {
-    const p = plan(n), rnd = alea(graine), s = { n, p, rnd, ra: reac ? alea(reac) : rnd, mem: mem || {}, ev: [], P: [], neige: [], bosses: [], gel: [], robot: null, file: [], bout: 0, sc: [0, 0], marteau: p.marteau || 0, phase: "intro", t: 0, temps: 0, pts: 0, lance: 0, mult: elan ? 1.5 : 1, brut: 0, bonus: 0, utiles: 0, sco: 0, objectif: false, office: 0, suiteJ: 0,
+    const p = plan(n), rnd = alea(graine), s = { n, p, rnd, ra: reac ? alea(reac) : rnd, mem: mem || {}, ev: [], P: [], neige: [], bosses: [], gel: [], robot: null, file: [], bout: 0, sc: [0, 0], marteau: p.marteau || 0, phase: "intro", t: 0, temps: 0, pts: 0, lance: 0, mult: elan ? 1.5 : 1, brut: 0, bonus: 0, utiles: 0, jouees: 0, sco: 0, objectif: false, office: 0, suiteJ: 0,
       eff: 0, tb: 0, kd: -1, tapT: -9, casse: 0, vert: 0, fr: { f: 0, c: 0, q: 0, t: 0 }, der: null, lf: 0, lc: 0, le: -1, lecon: !!lecon && n === 0 && !(mem && mem.appris), b: { f: 0, c: 0, k: 1 }, chaleur: 0, stock: null, arme: false, use: false, miroir: false, u: 0, xv: 0, e: 0, tenu: 0, reste: TEMPS1, geste: false, x0: 1, meneur: -1, st: { pastilles: 0, sorties: 0, doubles: 0, voles: 0, matchs: 0, serie: 0, primes: 0 } };
     nouveauBout(s); return s;
   }
@@ -306,6 +306,7 @@
     const q = s.q, moi = q.eq === 0 && !q.office, p = s.p, sorties = s.avant.filter(z => z.eq !== q.eq && !dedans(z)).length, a = anneau(q); let m = null, k = "ok"; s.phase = "pose"; s.t = 0;
     const men = compter(s.P).eq, av0 = s.meneur; s.meneur = men; const bascule = p.genre === "match" && av0 >= 0 && men >= 0 && men !== av0;
     if (moi) {
+      s.jouees++;
       const cache = !q.hors && cachee(s.P, q) && a > 0; s.st.sorties += sorties; const M1 = p.genre === "match", garde1 = M1 && !q.hors && q.y < T - R && q.y > T - 4.6 && Math.abs(q.x) < 1.1 && s.file.length > 1; let val = a === 5 ? 1 : a === 3 ? .9 : a === 2 ? (M1 ? .35 : .55) : a ? (M1 ? .15 : .25) : 0, just = q.just || 0, g = null;
       if (a || sorties) { s.mem.serie = (s.mem.serie || 0) + 1; s.st.serie = Math.max(s.st.serie, s.mem.serie); } else s.mem.serie = 0;
       if (sorties > 1) { m = sorties > 2 ? "Triple sortie !" : "Double sortie !"; k = "or"; s.st.doubles++; s.bonus += 90 * (sorties - 1); } else if (a === 5) { m = "Pastille !"; k = "or"; } else if (bascule && men === 0) { m = "Volé !"; k = "or"; } else if (sorties) m = "Sortie !"; else if (q.devie) { m = "Déviée"; k = "rate"; } else if (s.frole && a > 1 && p.genre !== "garde") m = "Contournée !"; else if (cache) m = "Bien cachée !"; else if (a === 3) m = "Tout près !"; else if (a) m = "Dans la maison"; else if (q.court) { m = "Trop court"; k = "rate"; } else if (q.hors) { m = q.y > FIN - .1 ? "Trop long" : "Sortie de piste"; k = "rate"; } else m = q.y < T - R ? "En garde" : "Trop long";
@@ -317,7 +318,7 @@
       if (k === "rate") s.mult = Math.max(1, s.mult - .5); else if (val >= .65) monter1(s);
       if (k !== "rate") { val = (Math.min(1, val) + (s.tour.pilon ? 0 : .4 * just) + (q.porte ? .1 : 0) + (cou ? .1 : 0)) * (dou ? 2 : 1); s.utiles++; } s.brut += val * s.mult; const avant = s.objectif; if (g != null) { s.pts += g; s.ev.push({ t: "pts", g }); s.objectif = s.pts >= p.but; }
       const gain = verser(s, k !== "rate"), G = plus(gain); s.suiteJ = k === "rate" ? 0 : s.suiteJ + 1;
-      s.ev.push({ t: "mot", m, d: !gain ? "" : s.objectif && !avant ? G + ", prime d'objectif comprise" : G + (g ? ", " + g + (g > 1 ? " marques" : " marque") : ""), k, x: q.x, y: q.y, serie: s.suiteJ, gain });
+      s.ev.push({ t: "mot", m, d: !gain ? "" : s.objectif && !avant ? G + ", objectif atteint" : G + (g ? ", " + g + (g > 1 ? " marques" : " marque") : ""), k, x: q.x, y: q.y, serie: s.suiteJ, gain });
     } else if (q.eq) { const nb = s.avant.filter(z => z.eq === 0 && !dedans(z)).length; if (bascule && men === 1) s.ev.push({ t: "mot", m: "Il vous passe devant", d: "", k: "adv" }); else if (nb) s.ev.push({ t: "mot", m: nb > 1 ? "Aïe, deux d'un coup" : "Bien sortie", d: "", k: "adv" }); }
     if (bascule) s.ev.push({ t: "bascule", eq: men }); s.bonus1 = s.porte = null; s.ev.push({ t: "score" });
   }
@@ -332,24 +333,27 @@
     s.ev.push({ t: "compte", c: s.compte }, { t: "score" });
     s.suite = () => { s.bout++; if (s.bout < p.bouts) nouveauBout(s); else if (s.sc[0] === s.sc[1]) departage(s); else { s.reussi = s.sc[0] > s.sc[1]; terminer(s); } };
   }
-  function terminer(s) { if (s.reussi && s.p.genre === "match") { s.st.matchs++; s.objectif = true; const gain = verser(s); s.ev.push({ t: "mot", m: "Victoire !", d: plus(gain) + ", prime comprise", k: "or", gain }); } s.phase = "fin"; s.t = 0; s.ev.push({ t: "fin" }); }
+  function terminer(s) { s.phase = "fin"; if (s.reussi && s.p.genre !== "match") { const gain = verser(s); if (gain) s.ev.push({ t: "mot", m: "Objectif tenu", d: plus(gain), k: "or", gain }); } if (s.reussi && s.p.genre === "match") { s.st.matchs++; s.objectif = true; const gain = verser(s); s.ev.push({ t: "mot", m: "Victoire !", d: plus(gain), k: "or", gain }); } s.phase = "fin"; s.t = 0; s.ev.push({ t: "fin" }); }
   // Score : une seule somme, celle du haut de l'écran ; chaque pierre y verse ce qu'elle annonce. La qualité d'une pierre fois le multiplicateur (x1 à x4 : un demi de plus
   // pour une force pile, un demi pour un bon placement, un demi de moins sur une faute), plus les bonus de risque (double sortie, points par bout, bout volé), fait la part libre.
-  // Avant l'objectif : 440 pour le chemin fait, plus un quart de la part libre, toujours sous 1 000. À l'objectif, la prime complète : 1 000 et toute la part libre. Le tout fois l'échelle du niveau.
+  // Une réussite vaut 1 000 et toute la part libre. Cette somme se gagne pierre après pierre (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : chacune en
+  // verse la part du chemin qu'elle fait vers l'objectif ; au match, la victoire paie le dernier cinquième. Un niveau manqué garde tout ce qu'il a gagné. Le tout fois l'échelle du niveau.
   // La puissance sous un : une pierre bien placée paie presque comme une parfaite ; mais une seule pierre moins bonne suffit à perdre la quatrième étoile.
   // Le repère est la partie sans faute de ce niveau-ci : chaque pierre réussie, force pile, multiplicateur au plus haut dès qu'il se peut, pierres doubles comprises. Le bonus ne fait que l'appoint.
   function parfait(s) { const p = s.p; if (p.parfait) return p.parfait; let S = 0, m = 1; for (let b = 0; b < p.bouts; b++) for (let i = 0; i < p.pierres; i++) { const pil = p.mixte && i === 1; m = Math.min(4, m + (pil ? .5 : 1)); S += m * ((pil ? 1 : 1.4) + (p.portes && !pil ? .06 : 0) + (p.bon && !pil ? .03 : 0)) * (p.or && i === 2 || p.double && i === p.pierres - 1 ? 2 : 1); } return p.parfait = S; }
   // Au-dessus de 90 % de cette partie, la pente double : c'est là que se joue la quatrième étoile.
   function libre(s) { const x = s.brut * s.p.k / parfait(s); return 1450 * (x < .9 ? .919 * Math.sqrt(x / .9) : Math.min(1.05, .919 + 1.7 * (x - .9))) + Math.min(80, s.bonus * .5); }
+  // acquis : la part déjà gagnée, de 0 à 1. Hors match, l'objectif compte à mesure des pierres jouées : une seule belle pierre ne paie pas tout. Au match, une pierre manquée fait la moitié du chemin, payée par la suivante. PART : ce que valent le chemin fait tant que l'objectif, ou la victoire, manque ; assez pour qu'une défaite de peu vaille presque une victoire de peu, trop peu pour qui répète le même tirage.
+  const PART = .8, acquis = s => { const j = Math.min(1, s.jouees / (s.p.pierres * s.p.bouts)); return s.phase === "fin" && s.objectif ? 1 : s.p.genre === "match" ? PART * (.5 * j + .5 * Math.min(1, s.utiles / (s.p.pierres * s.p.bouts))) : (s.objectif ? 1 : PART * s.pts / s.p.but) * (.3 + .7 * j); };
   const chemin1 = s => s.p.genre === "match" ? s.utiles / (s.p.pierres * s.p.bouts) : s.pts / s.p.but;
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
   function enVue(s) {
-    if (s.phase === "fin") return s.sco; const c = s.p.coef, m = s.p.genre === "match", N = s.p.pierres * s.p.bouts, y = Math.min(1, (m ? s.utiles : Math.max(0, s.lance - (/glisse|elan/.test(s.phase) ? 1 : 0))) / N), x = s.objectif ? y : Math.min(0.95, chemin1(s)), r = Object.create(s); r.brut = s.brut / Math.max(y, 0.1); r.bonus = s.bonus / Math.max(y, 0.1);
+    if (s.phase === "fin") return s.sco; const c = s.p.coef, m = s.p.genre === "match", N = s.p.pierres * s.p.bouts, y = Math.min(1, (m ? s.utiles : Math.max(0, s.lance - (/glisse|elan/.test(s.phase) ? 1 : 0))) / N), x = s.objectif ? Math.max(y, 0.5) : Math.min(0.95, chemin1(s)), r = Object.create(s); r.brut = s.brut / Math.max(y, 0.1); r.bonus = s.bonus / Math.max(y, 0.1);
     return s.sco + x * Math.max(0, Math.min(3000, 1000 + libre(r)) * c - s.sco);
   }
-  function verser(s, utile) {                                                  // utile : une pierre qui sert fait toujours monter le score, d'au moins 10
-    const p = s.p, l = libre(s), chemin = chemin1(s), v = s.objectif ? 1000 + l : Math.min(990, 440 * Math.min(1, chemin) + .25 * l), av = s.sco;
-    s.sco = Math.min((s.objectif ? 3000 : 1000) * p.coef - (s.objectif ? 0 : 10), Math.max(av + (utile ? 10 : 0), Math.round(borne(v, 0, 3000) * p.coef / 10) * 10)); return s.sco - av;
+  function verser(s, utile) {                                                  // utile : une pierre qui sert fait toujours monter le score ; une pierre manquée ne verse rien
+    const p = s.p, l = libre(s), u = acquis(s), av = s.sco; if (utile === false) return 0;
+    s.sco = Math.max(av, Math.min(3000 * p.coef, Math.max(av + (utile ? 1 : 0), Math.round((1000 * u + (.1 + .9 * u) * l) * p.coef)))); return s.sco - av;
   }
   const plus = v => "+" + v.toLocaleString("fr-FR"), score = s => s.sco;
   const coeur = { TIRAGES, PAS, T, R, RS, LX, HOG, FIN, UC, NIVEAUX, TOURNEE, ADV, plan, creer, avancer, tirer, crochet, lacher, annuler, armer, frotter, battement, peutBalayer, DEP, REC, predire, partir, resoudre, choisir, essayer, compter, cachee, dc, dedans, anneau, vDe, uDe, uPour, vPour, distDe, allonger, force, cibleSortie, score, enVue, libre, parfait, alea, gauss, valeur, allure };
@@ -788,7 +792,7 @@
         else if (e.t === "lecon") { vib("ok"); if (e.n < 3) son("note", 780 + e.n * 200, 0, .14, .08); }
         else if (e.t === "casse") { const E2 = EQ[e.c > 0 ? 1 : 0]; E2.cT++; E2.act = .4; appuis[e.c] = t; verdict = { t: 0, c: e.c, q: 0, e: 0, m: "Trop vite" }; vib("rate"); son("note", 150, 0, .1, .08, "sawtooth"); } else if (e.t === "gagne" || e.t === "special") { const S = SPECIAUX[e.k]; spec = 1; vib("bravo"); for (const [i, f] of [[0, 660], [1, 880], [2, 1175]]) son("note", f, i * .06, .2, .09); if (e.t === "gagne" || e.k === "miroir") dire(S[0], S[1], "givre", 1.2); }
         else if (e.t === "gel") { son("note", 1760, 0, .3, .05, "sine"); }
-        else if ((e.t === "score" || e.t === "fin") && opt.onScore) try { opt.onScore(score(s), Math.round(enVue(s) / 10) * 10); } catch (x) {}
+        else if ((e.t === "score" || e.t === "fin") && opt.onScore) try { opt.onScore(score(s), Math.round(enVue(s))); } catch (x) {}
       } s.ev.length = 0;
     }
     /* ----- Dessin ----- */

@@ -22,7 +22,7 @@
 // Qui joue : le code d'équipe ou celui du groupe restreint, et le pseudo d'une fiche existante. La salle est commune aux deux
 // groupes ; une fiche du groupe restreint y est rangée à part (préfixe « r: »), pour qu'un même pseudo ne se confonde pas.
 // Limites connues, acceptées : le score est calculé par la page (falsifiable par qui s'en donne la peine), et le code d'équipe
-// avec un pseudo ne prouve pas l'identité. Seules les bornes sont gardées : multiple de 10, plafond par niveau, durée.
+// avec un pseudo ne prouve pas l'identité. Seules les bornes sont gardées : nombre entier, plafond par niveau, durée.
 // Initiales : trois lettres ou chiffres ; une petite liste refusée (REFUS, complétée par l'administration), et l'administration
 // peut effacer des initiales ou les lignes d'un joueur : POST { code: administration, effacer: { initiales } | { joueur, groupe },
 // refuser: [...], lire: true, tableau: true }. « tableau » sert le tableau de bord (tableau.js) : des chiffres d'équipe seulement,
@@ -246,7 +246,7 @@ const handler = async (req, res) => {
 
     const jeu = typeof b.jeu === 'string' ? b.jeu : '', coupe = estCoupe(jeu);
     if (!coupe && !estBorne(jeu)) return res.status(400).json({ error: 'jeu' });
-    if (!entier(b.niveau, 1, coupe ? CIRCUITS.length : NIV_MAX) || !entier(b.score, 0, plafond(jeu, b.niveau)) || b.score % 10) return res.status(400).json({ error: 'score' });
+    if (!entier(b.niveau, 1, coupe ? CIRCUITS.length : NIV_MAX) || !entier(b.score, 0, plafond(jeu, b.niveau))) return res.status(400).json({ error: 'score' });
     const libre = coupe ? ouvreCoupe(jeu.slice(6), b.niveau) : ouvre(jeu); if (libre > jour) return res.status(403).json({ error: 'avenir', ouvre: libre });
     const ini = b.initiales === undefined ? '' : String(b.initiales).toUpperCase();
     if (ini && !INITIALES.test(ini)) return res.status(400).json({ error: 'initiales' });

@@ -3,12 +3,12 @@
    Cœur du jeu (chorégraphies, jugement des gestes, points) séparé du dessin : l'étalon outils/arcade/twirling-etalon.js le charge sous Node. */
 (() => {
   /* ================= Le cœur ================= */
-  const borne = (v, a, b) => v < a ? a : v > b ? b : v, arr10 = v => Math.round(v / 10) * 10;
+  const borne = (v, a, b) => v < a ? a : v > b ? b : v;
   // parfait, bien, juste : écarts tolérés (s) autour du temps, multipliés par la largeur du niveau (fen). glisse : largeur en plus pour un geste
   // glissé. tot : en deçà, un geste en avance perd la figure ; plus tôt encore, il est dans le vide et ferme les mains (gel). deux : écart
   // admis entre les deux mains. tour0, tour : durée de la pirouette, puis de chaque tour ajouté.
   const RT = { parfait: 0.05, bien: 0.1, juste: 0.17, glisse: 1.3, lache: 1.5, tot: 0.32, gel: 0.4, deux: 0.16, tour0: 0.5, tour: 0.38, marge: 0.08,
-    bQ: [0, 0.12, 0.3, 0.45], bSerie: 0.1, pasSerie: 5, maxSerie: 0.4, bTour: 0.22, rappel: 0.92, surplus: 250, avant: [600, 370], net: 2520, cal: [16, 2, -0.03, 0.1], jokers: 2, serieJoker: 25 };
+    bQ: [0, 0.12, 0.3, 0.45], bSerie: 0.1, pasSerie: 5, maxSerie: 0.4, bTour: 0.22, rappel: 0.92, surplus: 250, net: 2520, cal: [16, 2, -0.03, 0.1], jokers: 2, serieJoker: 25 };
   // Une chorégraphie s'écrit par phrases ; un mot par temps, les lettres d'un mot se partagent le temps (« gd » : deux moitiés).
   // g, d : rattrapage à gauche, à droite. G2, D2 : moulinet tenu deux temps. A, B : grand lancer depuis la gauche, la droite. P, Q : passe dans
   // le dos vers la droite, vers la gauche. X : les deux mains. c, k : rattrapage à gauche, à droite, de la seringue lancée haut pendant qu'on jongle.
@@ -78,21 +78,19 @@
 
   function creer(n, mem) {
     const p = typeof n === "object" ? n : plan(n);
-    return { p, t: 0, ev: p.ev.map(e => Object.assign({}, e)), i: 0, pris: 0, bonus: 0, pts: 0, du: 0, report: 0, gains: [], retards: mem ? mem.twirlingRetards = mem.twirlingRetards || [] : [], cal: 0, serie: 0, gel: -1, tenu: null, main1: null, air: null, resolu: -9, evts: [], fini: false, reussi: false, rappel: 0, jokers: Math.min(RT.jokers, (mem && mem.jokers) || 0), vides: 0, ecarts: 0,
+    return { p, t: 0, ev: p.ev.map(e => Object.assign({}, e)), i: 0, pris: 0, bonus: 0, pts: 0, du: 0, gains: [], retards: mem ? mem.twirlingRetards = mem.twirlingRetards || [] : [], cal: 0, serie: 0, gel: -1, tenu: null, main1: null, air: null, resolu: -9, evts: [], fini: false, reussi: false, rappel: 0, jokers: Math.min(RT.jokers, (mem && mem.jokers) || 0), vides: 0, ecarts: 0,
       st: { figures: 0, parfaits: 0, tours: 0, serie: 0, rappels: 0 } };
   }
   const fenetre = (s, e) => RT.juste * s.p.fen * (e.g === "L" || e.g === "P" ? RT.glisse : 1);
   const courant = s => s.ev[s.i];
   const score = s => s.pts;
-  // Le score se gagne à vue, par dizaines entières. Avant l'objectif, chaque figure paie (avant : sa réussite, puis sa qualité) et le total reste sous 1 000 ; l'objectif atteint complète
-  // jusqu'à 1 000 ; ensuite chaque figure paie sa réussite et son style. Le style des figures d'avant l'objectif est une prime nommée, versée au salut. net : un numéro sans faute, sans tour ajouté.
+  // Le score se gagne à vue, à l'unité (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche). Chaque figure paie aussitôt sa réussite et son style : jusqu'à
+  // l'objectif, sa réussite vaut 1 000 partagés entre les figures demandées ; ensuite, sa part du surplus. L'objectif et le salut ne versent donc rien d'un coup, et un numéro manqué de peu garde presque tout.
   const BOUT = [1, 1, 0.93]; // passé la troisième étoile (2 000), la part des points qui compte encore, par niveau : la quatrième se mérite
   const haute = (n, y) => y > 2000 ? 2000 + (y - 2000) * (BOUT[n] || 1) : y;
-  const verser = (s, v, max) => { const c = s.p.coef, y = s.pts / c; v = y < 2000 ? haute(s.p.n, y + v) - y : v * (BOUT[s.p.n] || 1); s.du = Math.max(-20 * c, s.du + v * c); const g = Math.max(0, Math.min(Math.max(10, arr10(s.du)), Math.floor(((max || 3000) * c - s.pts) / 10) * 10)); s.du -= g; s.pts += g; return g; };
-  const style = s => Math.max(0, Math.min(arr10(s.pts < 2000 * s.p.coef ? haute(s.p.n, s.pts / s.p.coef + s.p.eloge * s.report) * s.p.coef - s.pts : s.p.eloge * s.report * s.p.coef * (BOUT[s.p.n] || 1)), 3000 * s.p.coef - s.pts));   // la prime versée au salut
+  const verser = (s, v) => { const c = s.p.coef, y = s.pts / c; v = y < 2000 ? haute(s.p.n, y + v) - y : v * (BOUT[s.p.n] || 1); s.du = Math.max(-20 * c, s.du + v * c); const g = Math.max(0, Math.min(Math.max(1, Math.round(s.du)), Math.floor(3000 * c - s.pts))); s.du -= g; s.pts += g; return g; };
   // Ce que montrent les étoiles pendant la partie : le score, plus la part déjà gagnée de ce que vaudrait l'arrivée au rythme tenu. À l'arrivée, c'est le score ; niveau manqué, le score aussi.
-  const enVue = s => { if (s.pris >= s.p.cible) return s.pts + style(s); if (s.fini) return s.pts; const x = s.pris / s.p.cible; return s.pts + x * (1000 * s.p.coef - s.pts + style(s)); };
-  const saluer = s => { const g = style(s); s.report = 0; if (g > 0) { s.pts += g; s.gains.push(["Style du début", g]); } };
+  const enVue = s => { const x = s.pris / s.p.cible; return s.fini || x >= 1 ? s.pts : s.pts + x * Math.min(1, 1 / Math.max(x, 0.2) - 1) * s.pts; };
   const palier = serie => Math.min(RT.maxSerie, Math.floor(serie / RT.pasSerie) * RT.bSerie);
   // Tours que la seringue laisse encore le temps d'ajouter avant son retour.
   const toursLibres = (s, t) => { const a = s.air; return a ? Math.max(0, Math.floor((a.t1 - RT.marge - 0.12 - Math.max(t === undefined ? s.t : t, a.fin)) / RT.tour + 1e-6)) : 0; };
@@ -108,8 +106,8 @@
     e.q = q; e.fait = t; s.i++; s.pris++; s.serie++; s.st.figures++; if (q === 3) s.st.parfaits++; s.st.serie = Math.max(s.st.serie, s.serie);
     s.bonus += eclatDe(s, e, q, t) + palier(s.serie); s.resolu = t; s.main1 = null; s.tenu = null;
     const suiv = courant(s); if (e.g === "L" && suiv && !(suiv.o !== e.o && suiv.o2 !== e.o)) s.air = { i: s.i, t0: e.t, t1: suiv.t, tours: 1, fin: e.t + RT.tour0 };
-    const p = s.p, db = s.bonus - b0; let g; if (s.pris <= p.cible) { g = verser(s, (RT.avant[0] + RT.avant[1] * Math.min(1, db / 0.95)) / p.cible, 990); s.report += db; } else g = verser(s, p.eloge * db + (e.r ? 0 : RT.surplus / Math.max(1, p.M - p.cible))); if (!sauve && e.ecart !== undefined && e.g !== "X") noterRetard(s, e.ecart);
-    s.evts.push({ k: sauve ? "sauve" : "pris", q, e, ecart: e.ecart || 0, gain: g }); if (s.pris === p.cible) { const o = 1000 * p.coef - s.pts; s.pts += o; s.du = 0; s.gains.push(["Objectif", o]); s.evts.push({ k: "cible", gain: o }); }
+    const p = s.p, db = s.bonus - b0; let g; g = verser(s, p.eloge * db + (s.pris <= p.cible ? 1000 / p.cible : e.r ? 0 : RT.surplus / Math.max(1, p.M - p.cible))); if (!sauve && e.ecart !== undefined && e.g !== "X") noterRetard(s, e.ecart);
+    s.evts.push({ k: sauve ? "sauve" : "pris", q, e, ecart: e.ecart || 0, gain: g }); if (s.pris === p.cible) { const o = Math.max(0, 1000 * p.coef - s.pts); s.pts += o; s.evts.push({ k: "cible", gain: o }); }
     if (s.serie % 5 === 0) s.evts.push({ k: "serie", nb: s.serie });
     return q;
   }
@@ -183,7 +181,6 @@
     if (!s.reussi && s.pris + reste < p.cible) { s.fini = true; s.rideau = true; return; }                       // l'objectif n'est plus à portée : le rideau tombe
     if (s.t >= p.fin && !s.rappel) { if (s.pris >= RT.rappel * p.M) { s.rappel = 1; s.st.rappels = 1; s.ev.push(...p.R.L.map(e => Object.assign({}, e))); s.evts.push({ k: "rappel" }); } else s.fini = true; }
     else if (s.rappel && s.t >= p.R.fin) s.fini = true;
-    if (s.fini && s.reussi) saluer(s);
   }
   const jokersApres = s => Math.min(RT.jokers, s.jokers + (s.reussi && s.st.serie >= RT.serieJoker ? 1 : 0));
   const coeur = { RT, DESSINES, plan, creer, bas, haut, glisse, avancer, score, enVue, courant, fenetre, toursLibres, palier, jokersApres, alea };
@@ -592,9 +589,9 @@
       vide: () => { vib("rate"); peur = 0.7; bulle("Dans le vide", 180, 210, "#FF9A8A"); },
       tour: x => { vib("tic"); bulle("Tour " + x.nb, xA(s.t), 214, OR, 15); }, tours: x => { bulle(x.nb + " tours !", xA(s.t), 196, OR, 18); jaillir(xA(s.t), 330, 14, [OR, "#FFFFFF"], 170); },
       serie: x => { or = 0.8; if (x.nb % 10 === 0) { annoncer("Série de " + x.nb + " !"); confettis(26); vib("bravo"); } else jaillir(180, 250, 12, HABITS, 190); },
-      cible: x => { or = 1; vib("bravo"); annoncer("Objectif atteint +" + x.gain, VERT); confettis(50); }, rappel: () => { or = 1; annoncer("Rappel ! Le public en redemande"); confettis(60); vib("bravo"); },
+      cible: x => { or = 1; vib("bravo"); annoncer("Objectif atteint", VERT); confettis(50); }, rappel: () => { or = 1; annoncer("Rappel ! Le public en redemande"); confettis(60); vib("bravo"); },
     };
-    let vue = -1; function suivre() { for (const x of s.evts) { if (JOUE[x.k]) JOUE[x.k](x); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(x.k, { combo: s.serie, force: x.q === 3 ? 1 : 0.6 }), x.k === "pris" && x.e.g === "L" && PharmacoArcadeSon.evt("lance"); } s.evts.length = 0; const v = score(s), e = Math.round(enVue(s) / 10) * 10; if (v !== dit || e !== vue) { dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} } }
+    let vue = -1; function suivre() { for (const x of s.evts) { if (JOUE[x.k]) JOUE[x.k](x); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt(x.k, { combo: s.serie, force: x.q === 3 ? 1 : 0.6 }), x.k === "pris" && x.e.g === "L" && PharmacoArcadeSon.evt("lance"); } s.evts.length = 0; const v = score(s), e = Math.round(enVue(s)); if (v !== dit || e !== vue) { dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (e) {} } }
 
     /* ----- peinture ----- */
     const ecrire1 = (m, x, y, px, c, a) => { ctx.globalAlpha = a; ctx.font = "800 " + px + "px 'Bricolage Grotesque','Trebuchet MS',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = "#12033A"; ctx.lineWidth = 4.6; ctx.strokeText(m, x, y); ctx.fillStyle = c; ctx.fillText(m, x, y); ctx.globalAlpha = 1; };

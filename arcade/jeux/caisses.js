@@ -35,7 +35,7 @@
   // Au-delà : les quais reviennent en équipe de nuit, avec une règle empruntée à un autre.
   const TOURNEES = [["Le matin à la mèche", 2, { ref: 30000, theme: 0, nz: 2, delai: 18 }], ["Le froid qui tourne", 3, { ref: 19400, tourne: 9 }], ["Le verre et le coffre", 4, { ref: 20500, lourd: 8 }], ["Le verre dans le noir", 4, { ref: 17300, theme: 6, nuit: 1 }], ["Le double recul", 1, { ref: 18000, C: 9, R: 14, monte: 9, nz: 1 }],
     ["Les coffres tournants", 5, { ref: 20800, theme: 2, tourne: 8 }], ["La panne du froid", 7, { ref: 21000, froid: 0.3 }], ["Le ruban de verre", 8, { ref: 25500, theme: 3, verre: 0.18, froid: 0 }], ["Les poids de l'aube", 5, { ref: 28100, theme: 8, monte: 11, nz: 2 }], ["Le grand départ de nuit", 9, { ref: 23100, theme: 6, nuit: 1 }]];
-  const arr10 = v => Math.round(v / 10) * 10, bornes = (v, a, b) => v < a ? a : v > b ? b : v;
+  const bornes = (v, a, b) => v < a ? a : v > b ? b : v;
   function plan(n, o) {
     n = Math.max(0, Math.floor(n) || 0); let p;
     if (n < DESSINES.length) p = Object.assign({}, DESSINES[n]);
@@ -90,14 +90,18 @@
   function tombe(s, cel, x, y) { let r = Math.floor(y + 1e-6); while (!cogne(s, cel, x, r + 1)) r++; return r; }
 
   /* ----- les points ----- */
-  // Une seule échelle : avant l'objectif, moins de 720 ; à l'objectif, 1 000 au moins ; ensuite chaque réussite rapproche de 3 000, sans jamais y buter.
+  // Une seule échelle : avant l'objectif, moins de 720, plus la part méritée de ce qui vient ; à l'objectif, 1 000 au moins ; ensuite chaque réussite rapproche de 3 000, sans jamais y buter.
   // Aux deux premiers quais, l'échelle se resserre au-dessus de 2 250 : la quatrième étoile s'y mérite, les trois premières n'y perdent rien.
   const haute = (p, v) => p.n > 1 || v < 2250 ? v : 2250 + (v - 2250) * [0.6, 0.85][p.n];
   const valeur = (p, brut, obj) => (obj ? Math.min(3000, haute(p, 1000 + p.K * (Math.sqrt(Math.max(1, brut / p.Rm)) - 1))) : 720 * (1 - Math.exp(-brut / (1.25 * p.Rm)))) * p.coef;
-  function payer(s, brut) { s.brut += brut; const v = arr10(valeur(s.p, s.brut, s.obj)), g = Math.max(0, v - s.pts); s.pts += g; return g; }
+  // Le score affiché et rendu (s.pts), à l'unité près (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : avant l'objectif, il suit les neuf dixièmes de ce que vaut déjà
+  // le quai, objectif compris ; l'objectif atteint, il vaut le barème entier. Il ne redescend jamais, même quai manqué.
+  const PART = 0.9;
+  function payer(s, brut) { s.brut += brut; const g = Math.max(0, Math.floor(s.obj ? valeur(s.p, s.brut, true) : PART * promis(s)) - s.pts); s.pts += g; return g; }
   const avance = s => s.obj ? 1 : Math.min(0.99, s.fait / s.p.but), score = s => s.pts;
   // Ce que montrent les étoiles : les points acquis, plus la part déjà gagnée de la prime d'objectif attendue au rythme tenu.
-  function enVue(s) { if (s.obj || s.fini || !s.fait) return s.pts; const x = avance(s), b = Math.max(s.p.Rm, s.brut / x); return s.pts + x * (valeur(s.p, b, true) - valeur(s.p, b, false)); }
+  function promis(s) { const v = valeur(s.p, s.brut, false); if (!s.fait) return v; const x = avance(s), b = Math.max(s.p.Rm, s.brut / x); return v + x * (valeur(s.p, b, true) - valeur(s.p, b, false)); }
+  const enVue = s => s.obj || s.fini || !s.fait ? s.pts : Math.max(s.pts, promis(s));
 
   /* ----- les commandes : une zone au ruban, posée sur le relief ; chaque case remplie est servie, même si son rayon part ----- */
   const CRETES = [() => 0, (i, w) => i, (i, w) => w - 1 - i, (i, w) => i === 0 ? -2 : 0, (i, w) => i === w - 1 ? -2 : 0, (i, w) => i > 0 && i < w - 1 ? 1 : 0];
@@ -535,7 +539,7 @@
     let avant = 0, imgs = 0, cumul = 0, avantCran = 0;
     const cadence = d => { if (ALLEGE.fige || !decor || clos || d > 0.5 || document.hidden) { imgs = cumul = 0; return; } imgs++; cumul += d; if (cumul < 2) return; const ips = imgs / cumul; imgs = cumul = 0; if (avantCran && ips < avantCran * 1.12) { ALLEGE.cran--; ALLEGE.fige = true; avantCran = 0; return; } avantCran = 0; if (ips >= 40) return; if (ALLEGE.cran < 2) { ALLEGE.cran++; avantCran = ips; } else ALLEGE.fige = true; };
     const vieillir = (L, dt, m) => { for (const e of L) e.t += dt; for (let i = L.length - 1; i >= 0; i--) if (L[i].t > (m || L[i].d || L[i].m)) L.splice(i, 1); };
-    const annonceScore = () => { const v = score(s), e = Math.round((clos ? v : enVue(s)) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (x) {} };
+    const annonceScore = () => { const v = score(s), e = clos ? v : Math.floor(enVue(s) / 10) * 10; if (v === dit && e === vue) return; dit = v; vue = e; if (opt.onScore) try { opt.onScore(v, e); } catch (x) {} };
     const arret = boucle(borne => {
       const ici = performance.now(), d = avant ? (ici - avant) / 1000 : borne, dt = d > 0.5 ? borne : d; avant = ici; cadence(d); horl += dt; secousse -= dt; pad -= dt; res = Math.sign(res) * Math.max(0, Math.abs(res) - dt); bande = Math.max(0, bande - dt * 6); multT += dt; camionT += dt;
       if (!lance && horl > 9) lance = true; for (const [k, v] of touches) { let r = v - dt; if (r <= 0) { if (s.main) viser(s, s.cx + SENS[k]); r = 0.045; } touches.set(k, r); }

@@ -30,11 +30,11 @@ if (fait('coeur')) {
           const a = av.get(b); if (a && a[2] > zp + 0.02 && b.z < zp - REG.ep - 0.02 && Math.abs(b.x - u[0]) < 0.9 && b.y > 2.92 && b.y < 3.97) traverse++; av.set(b, [b.x, b.y, b.z]);
           if (b.ok || b.perdu || b.y < 2.3) { der.delete(b); continue; } const d = der.get(b); if (!d || Math.hypot(b.x - u[0] - d[0], b.y - d[1], b.z - u[1] - d[2]) > 0.05) der.set(b, [b.x - u[0], b.y, b.z - u[1], s.tr]); else if (s.tr - d[3] > 2) { coinces++; d[3] = s.tr; }
         }
-        const v = J.score(s); if (v % 10 || v < sc) baisse++; sc = v;
+        const v = J.score(s); if (!Number.isInteger(v) || v < sc) baisse++; sc = v;
       }
       figees += !s.fini; t += s.tr; TD += s.debloques;
     }
-    TB += tirs; ok(!perdus && !coinces && !traverse && !figees && !baisse && !muets, `niveau ${k + 1} : ${tirs} sauts au hasard, ${Math.round(t / 60)} min simulées, hors calcul ${perdus}, coincés plus de 2 s ${coinces}, à travers la planche ${traverse}, parties figées ${figees}, scores en baisse ou hors dizaines ${baisse}, ratés sans mot ${muets}`);
+    TB += tirs; ok(!perdus && !coinces && !traverse && !figees && !baisse && !muets, `niveau ${k + 1} : ${tirs} sauts au hasard, ${Math.round(t / 60)} min simulées, hors calcul ${perdus}, coincés plus de 2 s ${coinces}, à travers la planche ${traverse}, parties figées ${figees}, scores en baisse ou non entiers ${baisse}, ratés sans mot ${muets}`);
   }
   console.log('   coups de pouce :', TD, 'sur', TB, 'sauts');
   // Un tir juste rentre toujours : au milieu, aux bords du vert et de la visée, à tous les niveaux.

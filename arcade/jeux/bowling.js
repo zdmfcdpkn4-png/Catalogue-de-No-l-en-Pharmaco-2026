@@ -13,7 +13,7 @@
   const RETARD = .05;                                                          // secondes : au doigt, l'écran montre le curseur un peu en retard ; on fixe là où le joueur l'a vu
   const BASE = { elan: 180, frein: 3.5, relais: 0.85, seuil: 60, courbe: 200, bande: 0.35 };
   const PLACES = (() => { const q = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) q.push({ x: 180 + (i - r / 2) * 37, y: TETE - r * 32, r }); return q; })();
-  const pince = (v, a, b) => Math.max(a, Math.min(b, v)), arr10 = v => Math.round(v / 10) * 10;
+  const pince = (v, a, b) => Math.max(a, Math.min(b, v)), POCHE = 14;   // POCHE : l'écart au flacon de tête qui ouvre le mieux le triangle
 
   /* Les obstacles. t : horloge de la piste, en secondes ; elle court aussi pendant la visée, on les voit donc bouger avant de lancer.
      porte    { y, per, part, ph, g }     deux vantaux (ou une grille, leve: 1) qui s'ouvrent en rythme : per secondes par cycle, ouverte pendant part du cycle
@@ -134,10 +134,13 @@
     const b0 = p.but, i0 = Math.min(p.n, 9), R = 300 - b0, ar = Math.min(Math.max(b0 + 10, ARGENT[i0]), b0 + R * .3), or = Math.min(Math.max(ar + 12, OR[i0]), b0 + R * .6), pl = Math.min(Math.max(or + 12, PLATINE[i0]), b0 + R * .85), P = [[0, 0], [b0, 1000], ...(p.n ? [] : [[105, 1200]]), [ar, 1500], [or, 2000], [pl, 2450], [300, 3000]];
     let i = 1; while (i < P.length - 1 && pts > P[i][0]) i++; const [a, u] = P[i - 1], [b, v] = P[i]; return u + (v - u) * pince((pts - a) / (b - a), 0, 1);
   }
-  // Le score après un lancer : avant, celui d'avant ; nb, les flacons tombés. Tout flacon renversé fait monter le score d'au moins 10 points, et l'écart est le « + » affiché.
-  function scorer(p, avant, pts, nb) {
+  // La visée d'un lancer, de 0 à 1 : au premier choc, l'écart de la boule à la poche (triangle entier) ou au cœur du flacon touché (second lancer).
+  const viser = (plein, dx) => pince(1 - (plein ? Math.abs(Math.abs(dx) - POCHE) / 40 : Math.abs(dx) / (RB + RQ)), 0, 1);
+  // Le score après un lancer : avant, celui d'avant ; nb, les flacons tombés ; vise, la somme des visées de la partie, chaque flacon renversé comptant pour celle de son lancer.
+  // Le total sur 300 fait le score ; la visée y ajoute jusqu'à deux flacons et demi (un seul avant l'objectif), sans quoi deux parties de même total se confondraient. À l'unité près, et l'écart est le « + » affiché.
+  function scorer(p, avant, pts, nb, vise) {
     const c = 1 + p.n / 2; if (!nb) return avant;
-    return Math.min(pts < p.but ? 1000 * c - 10 : 3000 * c, Math.max(avant + 10, pts < p.but ? 0 : 1000 * c, arr10(c * courbe(p, pts))));
+    return Math.min(pts < p.but ? 1000 * c - 1 : 3000 * c, Math.max(avant + 1, pts < p.but ? 0 : 1000 * c, Math.round(c * courbe(p, pts + (vise || 0) / (pts < p.but ? 125 : 50)))));
   }
 
   /* ----- Un lancer ----- */
@@ -208,7 +211,7 @@
       const dx = q.x - b.x, dy = q.y - b.y, r = Math.hypot(dx, dy) || 0.01, nx = dx / r, ny = dy / r;
       if (q.tombee) { if (r < RB + RC) { const vn = b.vx * nx + b.vy * ny - q.vx * nx - q.vy * ny; if (vn > 0) { q.vx += nx * vn * .9; q.vy += ny * vn * .9; } } return; }  // déjà couché : la boule le pousse
       if (r < RB + RQ) {
-        const k = (b.vx * nx + b.vy * ny) * .3;
+        const k = (b.vx * nx + b.vy * ny) * .3; if (s.vise == null) s.vise = viser(s.quilles.every(o => o.la), s.quilles.every(o => o.la) ? b.x - PLACES[0].x : dx);
         basculer(s, i, nx * g.elan + b.vx * 0.22, ny * g.elan + b.vy * 0.22, (b.vx * ny - b.vy * nx) / 60, true);
         b.vx -= k * nx; b.vy -= k * ny;
       }
@@ -903,7 +906,7 @@
     const L = LIEUX[p.lieu], fondu = document.createElement("canvas"), pente = p.pente ? Math.sign(p.pente) * .13 : 0, LOIN = p.depart + (p.pente ? 68 : 50) - H, PRES = Math.min(0, LOIN);   // LOIN, PRES : reculs de la caméra pendant la visée, et devant le lot
     const feuille = Array.from({ length: opt.manche || 0 }, () => [0, 0]), debout = PLACES.map(() => true);
     let phase = opt.fiche ? "fiche" : "position", manche = opt.manche || 0, t = Math.random() * 6, reste = p.temps, horsTemps = false;
-    let posX = 180, angle = 0, effet = 0, sim = null, horloge = 0, score = 0, clos = false, ficheT = 0, minuterie = 0, reliquat = 0, garde = 0, geste = false;   // garde : temps mort après un toucher, contre les doubles appuis
+    let posX = 180, angle = 0, effet = 0, sim = null, horloge = 0, score = 0, visees = 0, clos = false, ficheT = 0, minuterie = 0, reliquat = 0, garde = 0, geste = false;   // garde : temps mort après un toucher, contre les doubles appuis
     let fx = null, fxT = 0, fxMot = "", confettis = [], annonce = "", annonceT = 0, apres = null, secousse = 0, t0 = 0, zoom = 1, arrivee = 9, nTir = 0, recul = LOIN, lent = 0, leger = false;   // t0 : horloge du décor ; leger : appareil lent, caméra par plans fixes
     const eclats = [], flaques = [], lueurs = [], poussieres = [], sillage = [], choc = {}, menage = { t: 9, debris: [] };
     const st = { strikes: 0, spares: 0, flacons: 0, partie: 0, serie: 0 };
@@ -1068,7 +1071,7 @@
       if (clos) return;
       clos = true; phase = "fin"; mem.filee = filee; const pts = total(feuille), reussi = pts >= p.but; st.partie = pts;
       vib(reussi ? "bravo" : "fin");
-      const d = [st.strikes && st.strikes + (st.strikes > 1 ? " strikes" : " strike"), st.spares && st.spares + (st.spares > 1 ? " spares" : " spare"), st.flacons + (st.flacons > 1 ? " flacons" : " flacon"), horsTemps && "temps de visée épuisé"].filter(Boolean).join(", ");
+      const d = [st.strikes && st.strikes + (st.strikes > 1 ? " strikes" : " strike"), st.spares && st.spares + (st.spares > 1 ? " spares" : " spare"), st.flacons + (st.flacons > 1 ? " flacons" : " flacon"), st.flacons && "visée " + Math.round(100 * visees / st.flacons) + " %", horsTemps && "temps de visée épuisé"].filter(Boolean).join(", ");
       minuterie = setTimeout(() => { arret(); liberer(); opt.onFin({ reussi, score, detail: "Total " + pts + " sur 300 pour " + p.but + " demandés : " + d, stats: st }); }, 1100);
     }
     // Après un lancer : second lancer, manche suivante, ou fin. Dixième : un lancer de plus après un spare, deux après un strike.
@@ -1084,13 +1087,13 @@
     }
     const CAUSES = { seringue: "Piqué au vif par la seringue", porte: p.lieu === "coffre" ? "La grille était baissée" : "Le sas s'est refermé", chariot: { transpalette: "Priorité au transpalette", brancard: "Priorité au brancard" }[ENGINS[p.lieu]] || "Priorité au robot livreur", tunnel: "À côté de l'entrée du tunnel", plot: "Renvoyé à l'expéditeur", crevasse: "Tombé de la passerelle", vide: "Il fallait prendre le tremplin", rigole: "Parti dans la rigole" };
     function bilan() {                                                         // le lancer est fini : la feuille, les statistiques, l'annonce
-      const Q = sim.quilles, b = sim.boule; let nb = 0;
+      const Q = sim.quilles, b = sim.boule; let nb = 0; const vu = sim.vise || 0;
       Q.forEach((q, i) => { if (q.la && q.tombee) { debout[i] = false; nb++; q.i = i; } });
       if (!calme && nb) { menage.t = 0; menage.debris = Q.filter(q => q.la && q.tombee && (!q.fosse || (q.chute || 0) < .6)); }
       horloge = sim.ts; st.flacons += nb; sim = null; (feuille[manche] = feuille[manche] || []).push(nb);
       const m = marques(feuille[manche], manche === MANCHES - 1), v = m[m.length - 1];
       if (v === "X") { st.strikes++; filee++; st.serie = Math.max(st.serie, filee); } else if (v === "/") st.spares++; if (v !== "X") filee = 0;
-      const av = score, der = manche === MANCHES - 1; score = scorer(p, av, total(feuille), nb); const gain = "+" + (score - av).toLocaleString("fr-FR") + " points";   // ce que gagne la barre de la salle, au point près
+      const av = score, der = manche === MANCHES - 1; visees += vu * nb; score = scorer(p, av, total(feuille), nb, visees); const gain = "+" + (score - av).toLocaleString("fr-FR") + " points";   // ce que gagne la barre de la salle, au point près
       if (opt.onScore) try { opt.onScore(score); } catch (e) {}
       if (v === "X") { lancerFx("strike", gain + (filee > 1 ? ", " + filee + " strikes d'affilée" : der ? "" : ", 2 lancers en prime")); vib("bravo"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("strike", { combo: filee }); }
       else if (v === "/") { lancerFx("spare", gain + (der ? "" : ", 1 lancer en prime")); vib("ok"); if (window.PharmacoArcadeSon) PharmacoArcadeSon.evt("spare"); }

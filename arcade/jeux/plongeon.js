@@ -77,7 +77,7 @@
   function creer(n, graine) {
     const T = tour(n), gr = Math.floor(graine || 0) + n * 7919 + 127, al = melange(gr), s = {
       n, T, al, gr, t: 0, acc: 0, tp: 0, phase: "choix", i: 0, h: T.h, app: T.app, cartes: [], prix: [], sel: 0, conseil: 0, fig: null, co: 0, tier: 0, av: 0, jeu: null, total: 0, score: 0, du: 0, serie: 0, reste: T.duree || 0, plus: 0, vol: null, notes: [], dernier: null,
-      evt: [], pertes: {}, fini: false, reussi: false, place: 0, stats: { plongeons: 0, pures: 0, serie: 0, tours: 0, meilleur: 0, hauteur: 0 },
+      evt: [], appuis: [], temps: [], pertes: {}, fini: false, reussi: false, place: 0, stats: { plongeons: 0, pures: 0, serie: 0, tours: 0, meilleur: 0, hauteur: 0 },
     };
     if (T.k) {
       // Les adversaires, dans la même unité que le joueur : celui qu'il faut dépasser finit à la base du niveau ; les autres s'étagent autour.
@@ -94,10 +94,10 @@
     const il = T.duree ? T.obj / 9 : Math.max(0, T.obj * 1.15 - s.score) / (T.nb - s.i), i = s.prix.findIndex(c => c * 30 >= il), m = s.dernier ? s.dernier.trois / 3 : 7, plaf = m > 6.5 ? s.cartes.length - 2 : m > 3.5 ? 2 : 1; s.conseil = borne(i < 0 ? 4 : i, 0, Math.min(plaf, s.cartes.length - 2)); s.sel = s.conseil;
   }
   const dire = (s, k, o) => s.evt.push(Object.assign({ k }, o));
-  // Le seul compte de points : ce qui s'ajoute ici est ce que la salle affiche, à la dizaine ; l'évènement porte exactement ce que le score du haut a gagné.
-  function gagner(s, x, quoi, i) { if (x <= 0) return 0; s.total += x; const n = Math.min(3000 * s.T.c, Math.floor(s.total / 10 + 1e-6) * 10), d = n - s.score; s.score = n; if (d) dire(s, "gain", { v: d, quoi, i }); return d; }
-  function choisir(s, i) {
-    if (s.phase !== "choix") return; s.tier = borne(i, 0, s.cartes.length - 1); s.sel = s.tier; s.fig = s.cartes[s.tier]; s.co = s.prix[s.tier]; s.phase = "appel"; s.tp = 0; s.dos = -1; s.trop = 0; s.gains = 0;
+  // Le seul compte de points : ce qui s'ajoute ici est ce que la salle affiche, à l'unité ; l'évènement porte exactement ce que le score du haut a gagné.
+  function gagner(s, x, quoi, i) { if (x <= 0) return 0; s.total += x; const n = Math.min(3000 * s.T.c, Math.floor(s.total + 1e-6)), d = n - s.score; s.score = n; if (d) dire(s, "gain", { v: d, quoi, i }); return d; }
+  function choisir(s, i, seul) {   // seul : personne n'a choisi à temps, le conseil du jury est pris
+    if (s.phase !== "choix") return; if (!seul) noter(s, false, true); s.tier = borne(i, 0, s.cartes.length - 1); s.sel = s.tier; s.fig = s.cartes[s.tier]; s.co = s.prix[s.tier]; s.phase = "appel"; s.tp = 0; s.dos = -1; s.trop = 0; s.gains = 0;
     // L'appel : un balancement après l'autre ; l'anneau se referme à chaque creux. En duo, le partenaire part au deuxième. Dans la grotte, un seul creux sur plusieurs est doré.
     s.per = REG.per * (s.jeu === "synchro" ? 1 : 0.84 + 0.32 * s.al()) * (s.app === "tremplin" ? 1 : 1.1) * (s.T.jeu === "chrono" ? 0.85 : 1); s.prem = s.per * (s.jeu === "synchro" ? 0.8 : 0.85 + 0.6 * s.al()); s.or = s.jeu === "lumiere" ? 1 + Math.floor(s.al() * 2) : -1; s.suite = suiteDe(s); s.k0 = s.suite.indexOf("a") + 1; s.u = s.al() * 2 - 1; s.part = s.jeu === "synchro" ? programme(s.suite.slice(s.k0), s.fig, dureeVol(s.h, s.app, 0.9), s.u) : null; dire(s, "choisi");
   }
@@ -138,21 +138,21 @@
   const payer = (s, q, i) => { const x = valeur(q) * REG.part * s.co * (s.vol && s.vol.or ? 1.25 : 1) / s.suite.length; s.gains += x; return gagner(s, x, "geste", i); };
   // Le départ. q : qualité de l'impulsion ; dec : décalage avec le partenaire, en synchronisé.
   function partir(s, seul) {
-    const sync = s.jeu === "synchro", i = sync ? 1 : prochain(s), e = seul ? 9 : s.tp + s.av - creux(s, i), q = qual(s, e), f = s.fig, P0 = s.part ? Object.assign({}, s.part, { plan: s.part.plan.map(a => Object.assign({}, a)) }) : programme(s.suite.slice(s.k0), f, dureeVol(s.h, s.app, q), s.u), dec = sync && !seul ? borne(e, -0.3, 0.3) : 0, oubli = s.k0 > 1 && s.dos < 0;
+    const sync = s.jeu === "synchro", i = sync ? 1 : prochain(s), e = seul ? 9 : s.tp + s.av - creux(s, i), q0 = qual(s, e), mec = !seul && q0 > PEU && mecanique(s), q = mec ? PEU : q0, f = s.fig, P0 = s.part ? Object.assign({}, s.part, { plan: s.part.plan.map(a => Object.assign({}, a)) }) : programme(s.suite.slice(s.k0), f, dureeVol(s.h, s.app, q), s.u), dec = sync && !seul ? borne(e, -0.3, 0.3) : 0, oubli = s.k0 > 1 && s.dos < 0;
     for (const a of P0.plan) { a.t -= dec; if (a.k === "x") a.cote = s.al() < 0.5 ? 0 : 1; }
     s.vol = Object.assign(P0, { t: 0, ip: 0, x0: 0.15, vx: (1.7 + 0.03 * s.h) / P0.Tf, y0: s.h + 0.95, th: 0, gr: 0, gp: "g", pli: 0, ouvert: false, eps: 0, derive: -48 * (1 - q) * (1 - q) - (oubli ? 12 : 0), flou: /e/.test(s.suite) ? 24 : 0, dv: 0, vt: -9, tau: 0, vr: 0, ten: -9, al: -9, tl: -1, d: f.d < 0 && !oubli ? -1 : 1, qs: f.d < 0 ? (oubli ? 0 : 1) : undefined, imp: q, eImp: e, dec, or: s.or >= 0 && i === s.or && q > 0.15, coupe: s.jeu === "lumiere" ? 0.34 : 0, sens: REG.sens[f.df - 1] * s.T.dur });
-    s.vol.but = !P0.plan.some(a => a.k === "o"); s.phase = "vol"; s.tp = 0; dire(s, "depart", { q, or: s.vol.or, e }); payer(s, q, s.k0 - 1);
+    s.vol.but = !P0.plan.some(a => a.k === "o"); s.phase = "vol"; s.tp = 0; dire(s, "depart", { q, or: s.vol.or, e, mec }); payer(s, q, s.k0 - 1);
   }
   const attenduVol = s => s.vol && s.vol.plan[s.vol.ip];
   // La commande du pavé qu'attend un geste : J, O, B les boutons jaune, orange, bleu ; h, d, b, g la croix.
   const commande = a => ({ s: "g", a: "J", g: "b", c: "d", t: "h", o: "J", v: "O", e: "B" })[a.k] || (a.k === "r" ? (a.p === "c" ? "d" : "b") : a.cote ? "d" : "g");
   // Un geste est jugé une fois : sa qualité, son effet sur le corps, ses points, et ce qu'il coûtera à l'entrée.
   function juger(s, a, e, juste) {
-    const v = s.vol, q = juste === false ? 0 : qual(s, e), sg = e < 0 ? -1 : 1, k = a.k; a.q = q; a.e = e; a.fait = v.t; v.ip++;
+    const v = s.vol, q0 = juste === false ? 0 : qual(s, e), mec = q0 > PEU && mecanique(s), q = mec ? PEU : q0, sg = e < 0 ? -1 : 1, k = a.k; a.q = q; a.e = e; a.fait = v.t; v.ip++;
     if (k === "g" || k === "c") { v.pli = 1; v.gp = k; v.ouvert = false; v.derive -= (1 - q) * 14; } else if (k === "r") v.derive -= (1 - q) * 10; else if (k === "t") { v.ten = v.t; v.derive += sg * (1 - q) * 9; }
     else if (k === "v") { v.dv++; v.vt = v.t; v.derive += sg * (1 - q) * 8; } else if (k === "x") v.derive += (juste === false ? 28 : (1 - q) * 16) * (a.cote ? -1 : 1);
     else if (k === "o") { v.pli = 0; v.ouvert = true; const der = !v.plan.slice(v.ip).some(x => x.k === "o"); v.eps += mort(s, e) * v.sens * (der && !v.plan.slice(v.ip).length ? 1 : 0.55); if (der) { v.but = true; v.tl = v.t; } a.der = der; } else if (k === "e") { v.flou = 0; v.al = v.t; v.eps += mort(s, e) * v.sens * 0.8; }
-    dire(s, NOMS_E[k], { q, e, i: v.ip - 1, juste: juste !== false, der: a.der }); payer(s, q, s.k0 + v.ip - 1);
+    dire(s, NOMS_E[k], { q, e, i: v.ip - 1, juste: juste !== false, der: a.der, mec }); payer(s, q, s.k0 + v.ip - 1);
   }
   // Un geste oublié : le corps le montre, la figure continue.
   function manquer(s, a) {
@@ -161,9 +161,22 @@
   }
   // Un bouton sert encore si la suite l'attend ; sinon il est éteint au pavé, et l'appuyer ne coûte rien.
   const utile = (s, k) => s.phase === "appel" ? k === "J" : s.phase === "vol" && ("hdbg".includes(k) || s.vol.plan.some((a, i) => i >= s.vol.ip && commande(a) === k));
+  // Marteler n'est pas plonger. Quatre signes : trois appuis inutiles parmi les sept derniers du saut et du vol ; un seul, si les autres
+  // tombent en moyenne à plus d'un quart de seconde de leur instant (deux fois l'écart d'un joueur maladroit) ; un rythme de machine entre eux, dont un inutile ; ou une cadence lente (plus de 0,6 s),
+  // tenue sans jamais la casser d'un plongeon à l'autre. Les gestes ne valent alors presque rien, jusqu'à ce que le joueur regarde de nouveau, et l'écran le dit : « Lisez les signes ».
+  // Les appuis du jury et du choix ne sont jamais comptés comme inutiles : ils disent seulement si la cadence lente a continué. Qui tape vite pour passer le jury n'y perd rien.
+  // Un appui : [heure, inutile, numéro du plongeon, hors du saut et du vol, écart à l'instant juste].
+  function noter(s, vain, repos, e) { const x = [s.t + s.av, vain ? 1 : 0, s.i, repos ? 1 : 0, Math.abs(e || 0)], L = s.appuis, B = s.temps; B.push(x); if (B.length > 7) B.shift(); if (!repos) { L.push(x); if (L.length > 7) L.shift(); } }
+  const ecarts = (L, k) => L.slice(1).map((x, i) => k && x[2] !== L[i][2] ? 0 : x[0] - L[i][0]).filter(d => d > 0).sort((a, b) => a - b);
+  function mecanique(s) {
+    const v = s.appuis.reduce((a, x) => a + x[1], 0); if (v > 2) return true; const J = s.appuis.filter(x => !x[1]); if (v && J.length > 2 && J.reduce((a, x) => a + x[4], 0) / J.length > 0.24) return true;
+    const D = ecarts(s.appuis, 1); if (v && D.length > 2 && D[D.length - 1] < 1.35 * D[0] + 0.02) return true;
+    const B = ecarts(s.temps), m = (B[2] + B[3]) / 2; return B.length > 5 && B[0] > 0.6 && B[5] < 2.3 * m && s.temps.some(x => x[1] || x[3]) && B.every(d => Math.abs(d - m * Math.max(1, Math.round(d / m))) < 0.2 * m);
+  }
+  const PEU = 0.1;
   // Un appui au pavé. Une commande qui ne sert à rien à ce moment est en trop : la première est pardonnée, les suivantes se paient à la note.
   function faire(s, k) {
-    if (s.fini) return; if (s.phase === "appel") { if (k === "J") partir(s); else if (k === "g" && s.k0 > 1 && s.dos < 0) { s.dos = s.tp; dire(s, "dos", { q: 1, e: 0, i: -2 }); payer(s, 1, 0); } return; }
+    if (s.fini) return; if (s.phase === "eau" || s.phase === "jury") noter(s, false, true); if (s.phase === "appel" || s.phase === "vol") { const ph = s.phase, a = ph === "vol" && attenduVol(s); const bon = ph === "appel" ? k === "J" || k === "g" && s.k0 > 1 && s.dos < 0 : a && commande(a) === k && s.vol.t + s.av - a.t > -0.45; noter(s, !bon, false, bon && ph === "vol" ? s.vol.t + s.av - a.t : bon && k === "J" ? s.tp + s.av - creux(s, s.jeu === "synchro" ? 1 : prochain(s)) : 0); } if (s.phase === "appel") { if (k === "J") partir(s); else if (k === "g" && s.k0 > 1 && s.dos < 0) { s.dos = s.tp; dire(s, "dos", { q: 1, e: 0, i: -2 }); payer(s, 1, 0); } return; }
     if (s.phase !== "vol") return; const a = attenduVol(s); if (!a) return; if (!utile(s, k)) return; const e = s.vol.t + s.av - a.t, bon = commande(a) === k;
     if (bon && e > -0.45) return juger(s, a, e); if (a.k === "x" && (k === "g" || k === "d") && e > -0.4) return juger(s, a, e, false); s.trop++; dire(s, "autre", { voulu: bon ? 0 : 1 });
   }
@@ -187,7 +200,7 @@
   const regler = s => { if (s.du) { const x = s.du; s.du = 0; s.dernier.gain = gagner(s, x, "note"); } };
   function petit(s, dt) {
     s.t += dt; s.tp += dt; if (s.T.duree && s.phase !== "fin" && (s.i || s.phase !== "choix")) s.reste = Math.max(0, s.reste - dt);
-    if (s.phase === "choix") { if (s.tp >= (vite(s) ? REG.choixVite : REG.choix)) choisir(s, s.conseil); }
+    if (s.phase === "choix") { if (s.tp >= (vite(s) ? REG.choixVite : REG.choix)) choisir(s, s.conseil, true); }
     else if (s.phase === "appel") {
       // Personne ne touche : le partenaire part et vous emporte, ou l'arbitre siffle le départ. Le plongeon est manqué, jamais bloqué.
       if (s.tp >= (s.jeu === "synchro" ? creux(s, 1) + 0.55 : creux(s, REG.rebonds - 1) + 0.4)) { dire(s, "siffle"); partir(s, true); }
@@ -206,7 +219,7 @@
     s.fini = true; s.phase = "fin"; s.place = place(s, s.T.nb); s.reussi = s.score >= s.T.obj; dire(s, "fin");
   }
   // Un toucher pendant le jury passe au plongeon suivant, une fois les notes lues.
-  const passer = s => { if (s.phase === "jury" && s.tp > (vite(s) ? 0.3 : 1.4)) { suivant(s); return true; } return false; };
+  const passer = s => { if (s.phase === "jury" && s.tp > (vite(s) ? 0.3 : 1.4)) { noter(s, false, true); suivant(s); return true; } return false; };
   // Pas fixes sur le temps réel : un appareil lent ne ralentit pas le jeu.
   function pas(s, dt) { s.acc += Math.min(0.5, dt); while (s.acc >= PAS && !s.fini) { s.acc -= PAS; petit(s, PAS); } }
   const score = s => s.score;
@@ -1035,8 +1048,8 @@
     function suivre() {
       for (const e of s.evt.splice(0)) { if (e.k === "gain") { if (e.quoi === "geste") { enVol += e.v; if (mot && mot.d === tv) mot.g = mille(e.v); } continue; } if (e.k === "choisi") enVol = 0; if (window.PharmacoArcadeSon) { const d = { combo: s.serie, rang: e.q > 0 ? (e.i === undefined ? 1 : e.i + 2) : 0 }; PharmacoArcadeSon.evt(SONS[e.k] || e.k, d); if (e.q >= REG.pile && (NOMS_G[e.k] || e.k === "depart")) PharmacoArcadeSon.evt("pile", d); }
         if (NOMS_G[e.k] && e.q > 0.5) SU[NOMS_G[e.k]] = (SU[NOMS_G[e.k]] || 0) + 1;
-        if (e.k === "depart") { eauT = -1; duo.fait = 0; trace.length = 0; tpDep = tpAppel; { const d = film.length ? film[film.length - 1].t : 0; for (const q of film.concat(filmDuo)) q.t -= d + 0.017; } combo = s.serie; souffleN = 0; if (der) { const v = s.vol, [x, y] = gravite(v, 0); dep = { dx: der.x - x, dy: der.y - y, pose: der.pose, mains: der.mains }; } if (combo > 1) for (let i = 0; i < Math.min(4, combo); i++) chanter(330 * Math.pow(2, [0, 4, 7, 12][i] / 12), i * 0.06, 0.12, 0.05); vib(e.q >= REG.pile ? "ok" : "tic"); verdict(e, e.or ? "Vers la lumière !" : ""); if (e.or) mot.c = "#FFD34D"; if (e.q > 0.5) SU.a = (SU.a || 0) + 1; } else if (e.k === "siffle") annoncer(s.jeu === "synchro" ? "Le partenaire est parti sans vous" : "Départ sifflé par le jury", -1);
-        else if (NOMS_G[e.k]) { vib(e.q >= REG.pile ? "ok" : e.q > 0 ? "tic" : "rate"); verdict(e, e.k === "dos" ? "Dos à l'eau" : e.k === "cote" && !e.juste ? "Mauvais côté" : ""); if (e.q >= REG.pile) chanter(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][Math.min(6, e.i + 1)] / 12), 0, 0.1, 0.05); if (e.k === "cote") souffle = 1.2; }
+        if (e.k === "depart") { eauT = -1; duo.fait = 0; trace.length = 0; tpDep = tpAppel; { const d = film.length ? film[film.length - 1].t : 0; for (const q of film.concat(filmDuo)) q.t -= d + 0.017; } combo = s.serie; souffleN = 0; if (der) { const v = s.vol, [x, y] = gravite(v, 0); dep = { dx: der.x - x, dy: der.y - y, pose: der.pose, mains: der.mains }; } if (combo > 1) for (let i = 0; i < Math.min(4, combo); i++) chanter(330 * Math.pow(2, [0, 4, 7, 12][i] / 12), i * 0.06, 0.12, 0.05); vib(e.q >= REG.pile ? "ok" : "tic"); verdict(e, e.mec ? "Lisez les signes" : e.or ? "Vers la lumière !" : ""); if (e.or && !e.mec) mot.c = "#FFD34D"; if (e.q > 0.5) SU.a = (SU.a || 0) + 1; } else if (e.k === "siffle") annoncer(s.jeu === "synchro" ? "Le partenaire est parti sans vous" : "Départ sifflé par le jury", -1);
+        else if (NOMS_G[e.k]) { vib(e.q >= REG.pile ? "ok" : e.q > 0 ? "tic" : "rate"); verdict(e, e.mec ? "Lisez les signes" : e.k === "dos" ? "Dos à l'eau" : e.k === "cote" && !e.juste ? "Mauvais côté" : ""); if (e.q >= REG.pile) chanter(440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][Math.min(6, e.i + 1)] / 12), 0, 0.1, 0.05); if (e.k === "cote") souffle = 1.2; }
         else if (e.k === "autre") { vib("rate"); verdict({ q: 0.05 }, e.voulu ? "Pas ce signe" : "Trop tôt"); } else if (e.k === "rate") { vib("rate"); verdict({ q: 0 }, "Manqué"); if (e.quoi === "x") souffle = 1.2; }
         else if (e.k === "entre") { eauT = 0; const ae = Math.abs(e.eps), ventre = Math.sin(s.fig.r * (s.vol.A + e.eps * RAD)) > 0, L = e.bombe ? "bombe" : e.pure ? "pure" : ae > 52 ? (ventre ? "ventre" : "dos") : ae > 24 ? (e.eps > 0 ? "trop" : "peu") : e.base >= 7 ? "bien" : "moyen"; s.dernier.genre = L; comment = hasard(DITS[L]); { const m = Math.round(e.trois / 3 * 100) / 100, n = s.fig.nom, av = NOTES[n] || 0; s.dernier.record = av && m > av ? m - av : 0; if (m > 3 && m > av) NOTES[n] = m; } }
         else if (e.k === "tour") { msg = null; combo = s.serie; der = dep = null; film.length = filmDuo.length = 0; ondes[0] = ondes[1] = null; trace.length = 0; memo = { x: 0, y: 0, th: 0, pose: POSES.debout }; } else if (e.k === "fin") { if (s.reussi) gloire = tv; vib(s.reussi ? "bravo" : "fin"); }

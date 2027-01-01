@@ -108,8 +108,8 @@
 
   // Un geste parfait fait monter le multiplicateur d'un demi-palier, un geste moyen de deux dixièmes ; g impose un autre gain.
   // fin : précision du geste, de 0 à 1 ; elle fait varier ses points de 60 à 140 %, si bien que deux bons joueurs ne finissent pas à égalité.
-  // Ce que le score a pris depuis la dernière annonce : la somme des annonces est toujours le score du haut. montrer : une réussite se voit toujours, 10 points au moins, repris sur les gains suivants.
-  const gain = s => { const v = score(s), d = v - (s.dit || 0); s.dit = v; return d; }, montrer = (s, v0) => { if (score(s) <= v0) s.aff = Math.max(v0, Math.min(v0 + 10, Math.floor((s.pts >= s.p.obj ? 2440 : 950) * s.p.coef / 10) * 10)); };
+  // Ce que le score a pris depuis la dernière annonce : la somme des annonces est toujours le score du haut. montrer : une réussite se voit toujours, un point au moins, repris sur les gains suivants.
+  const gain = s => { const v = score(s), d = v - (s.dit || 0); s.dit = v; return d; }, montrer = (s, v0) => { if (score(s) <= v0) s.aff = Math.max(v0, Math.min(v0 + 1, Math.floor(2440 * s.p.coef))); };
   function gagner(s, cle, parfait, q, g, fin) { const v0 = score(s); if (fin !== undefined) { fin = borne(fin, 0, 1); const A = s.fins[cle] = s.fins[cle] || [0, 0]; A[0] += fin; A[1]++; } s.style += PTS[cle] * (fin === undefined ? 1 : cle === "vite" ? fin : .6 + .8 * fin) * s.mult; montrer(s, v0); const m0 = s.mult; s.mult = borne(s.mult + (g === undefined ? parfait ? .5 : 0 : g), 1, REGL.multMax); if (parfait) { s.serie++; s.st.serie = Math.max(s.st.serie, s.serie); } ev(s, cle, Object.assign({ parfait, max: s.mult >= 4 && m0 < 4, pts: gain(s), pile: fin > .8 }, q)); s.gains[cle] = (s.gains[cle] || 0) + score(s) - v0; }
   const casser = s => { s.mult = s.p.doux ? Math.max(1, s.mult - 1) : 1; /* au premier niveau, une erreur coûte deux pas, pas tout */ s.serie = 0; s.centres = 0; };
   const palier = s => s.mult >= 4 ? 2 : s.mult >= 2.5 ? 1 : 0; // l'ambiance : normale, chaude, surdosage
@@ -289,10 +289,11 @@
     else if (s.ph === "fin") { if (s.tp > 3.2) s.fini = true; }
   }
 
-  /* ----- le score : la marque, puis les gestes. Avant la marque, sous 950 et sans palier figé ; marque tout juste atteinte, 1 000 ; sans-faute, vers 2 500. ----- */
+  /* ----- le score : la marque, puis les gestes. Marque tout juste atteinte, 1 000 ; sans-faute, vers 2 500. -----
+     Cette somme se gagne en jouant (demande du pharmacien, 31 décembre : un score en proportion de ce qu'on fait, sans marche) : chaque point au tableau verse sa part des 1 000, et les gestes comptent plein à mesure que la marque approche. Une rencontre perdue garde tout. ----- */
   // Jusqu'à l'or, le score suit le style ; au-dessus il se resserre sous 2 440. Le platine demande un sans-faute (aucun plaquage, aucun tir manqué) et, ce jour-là, un style au-dessus de PLAT.
   const courbe = (x, pur, cut) => { const h = x < .8334 ? x : x < 1.18 ? .8334 + (x - .8334) * .36 : .9582 + .006 * (1 - Math.exp(-(x - 1.18) * 6)); if (!pur) return h; if (x < cut) return Math.min(.96, h + .006); const y = .9667 + (x - cut) * .04 / Math.max(.01, 1.131 - cut); return y < 1.0067 ? y : 1.0067 + .1 * (1 - Math.exp(-(y - 1.0067) * 5)); };
-  function score(s) { const p = s.p, a = Math.min(1, s.pts / p.obj), g = 1500 * courbe(s.style / p.ref, s.pur, Math.min(1.122, PLAT[p.i] + (s.mult0 > 1 ? .022 : 0))), v = a >= 1 ? 1000 + g : 950 * (1 - Math.exp(-(650 * a + g * .6) / 700)); return Math.max(s.aff || 0, Math.round(Math.min(3000, v) * p.coef / 10) * 10); }
+  function score(s) { const p = s.p, a = Math.min(1, s.pts / p.obj), g = 1500 * courbe(s.style / p.ref, s.pur, Math.min(1.122, PLAT[p.i] + (s.mult0 > 1 ? .022 : 0))), v = 1000 * a + g * (.5 + .5 * a); return Math.max(s.aff || 0, Math.round(Math.min(3000, v) * p.coef)); }
 
   /* ----- ce qui a rapporté, ce qui a coûté, et la seule chose à travailler : le poste où le joueur a laissé le plus de points ----- */
   function aTravailler(s) {
