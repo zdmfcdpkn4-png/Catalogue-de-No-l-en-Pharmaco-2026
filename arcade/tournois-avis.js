@@ -9,7 +9,7 @@ window.PharmacoTournoisAvis = (() => {
   const CSS = `.tn-av{display:grid;gap:10px;width:100%;max-width:58ch;margin:18px 0 0;font:600 .92rem/1.3 var(--display,sans-serif)}.tn-av[hidden]{display:none}
 .tn-av a{display:flex;align-items:center;gap:12px;min-height:44px;padding:12px 14px;border:4px solid #26076D;border-radius:18px;color:#26076D;background:#FFF3B8;box-shadow:6px 6px 0 var(--shadow,#0003);text-decoration:none}
 .tn-av b{display:block;margin-bottom:3px;font:400 1.25rem/1.05 "Lilita One",var(--display,sans-serif);text-wrap:balance}.tn-av .tn-to{margin:0 0 2px;font:800 1em/1.3 var(--display,sans-serif)}.tn-av span{flex:1;min-width:0;overflow-wrap:anywhere}.tn-av svg{flex:none;width:34px}
-.tn-av em{flex:none;padding:10px 14px 11px;border-radius:13px;font:400 1.08rem/1 "Lilita One",var(--display,sans-serif);color:#fff;background:#26076D}.tn-av a:focus-visible{outline:3px solid #EC7739;outline-offset:4px}@media(max-width:380px){.tn-av svg{display:none}}`;
+.tn-av em{flex:none;padding:10px 14px 11px;border-radius:13px;font:400 1.08rem/1 "Lilita One",var(--display,sans-serif);color:#fff;background:#26076D}.tn-av a:focus-visible{outline:3px solid #EC7739;outline-offset:4px}.tn-av i{display:block;font-style:normal}.tn-av i+i{margin-top:4px;padding-top:4px;border-top:1px solid rgba(38,7,109,.25)}.tn-av i strong{font-weight:800}@media(max-width:380px){.tn-av svg{display:none}}`;
   const COUPE = '<svg viewBox="0 0 34 38" aria-hidden="true"><path d="M8 7H3c0 8 3 11 8 12M26 7h5c0 8-3 11-8 12" fill="none" stroke="#7A4306" stroke-width="3"/><path d="M7 3h20v10c0 7-4 11-10 11S7 20 7 13z" fill="#E3A92B" stroke="#7A4306" stroke-width="2"/><path d="M15 24h4v6h-4z" fill="#7A4306"/><path d="M9 30h16v5H9z" fill="#26076D"/></svg>';
   let el = null, numero = 0, der = 0;
   const quand = t => { const d = new Date(t), o = { timeZone: "Europe/Paris" }; return d.toLocaleDateString("fr-FR", { ...o, weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ") + " à " + d.toLocaleTimeString("fr-FR", { ...o, hour: "numeric", minute: "2-digit" }).replace(":", " h "); }, reste = t => t.jouer.reduce((a, e) => a + e.reste, 0), encore = n => "Encore " + n + " essai" + (n > 1 ? "s" : "") + " à jouer, jusqu'au ";
@@ -21,6 +21,13 @@ window.PharmacoTournoisAvis = (() => {
     if (t.phase === "inscriptions") return (ou || "Vous participez : votre poule sera fixée au premier jour. ") + "Premier essai le " + jour(t.d) + ".";
     return ou + encore(reste(t)) + jour(t.finP) + " au soir.";
   }
+  // Plusieurs rendez-vous le même jour : un seul avis, une ligne chacun, trois au plus.
+  const bref = d => new Date(typeof d === "string" ? d + "T12:00:00Z" : d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: typeof d === "string" ? "UTC" : "Europe/Paris" }).replace(/ 1 /, " 1er ");
+  const court = t => { const d = duel(t), n = reste(t); return d ? h(d.nom) + (d.contre && d.contre !== "???" ? " contre " + h(d.contre) : "") + (n ? ", " + n + " essai" + (n > 1 ? "s" : "") + " jusqu'au " + bref(d.au) : ", tour passé sans jouer") : t.phase === "inscriptions" ? "premier essai le " + bref(t.d) : n + " essai" + (n > 1 ? "s" : "") + " jusqu'au " + bref(t.finP); };
+  function reunir(L, F) {
+    const X = F.map(d => "<strong>" + (d.contre === "???" ? "Un défi" : h(d.contre) + (d.echelle ? " vise votre place" : " vous défie")) + "</strong> : " + d.reste + " essai" + (d.reste > 1 ? "s" : "") + " jusqu'au " + bref(d.fin)).concat(L.map(t => "<strong>" + h(t.nom) + "</strong> : " + court(t)));
+    return '<a href="#arcade">' + COUPE + "<span><b>On vous attend à l'arcade</b>" + X.slice(0, 3).map(x => "<i>" + x + (/\.$/.test(x) ? "" : ".") + "</i>").join("") + (X.length > 3 ? "<i>Et " + (X.length - 3) + " de plus.</i>" : "") + "</span><em>" + (F.length || L.some(reste) ? "Jouer" : "Voir") + "</em></a>";
+  }
   async function lire() {
     const no = ++numero, A = window.PharmacoAcces, m = A && A.identite && A.identite(), code = m && A.code && A.code(); der = Date.now(); let L = [], F = [];
     if (code) try {
@@ -31,7 +38,7 @@ window.PharmacoTournoisAvis = (() => {
     if (no !== numero) return; const p = q(".hero .jc-une") || q(".hero .pensee"); if (!p || !L.length && !F.length && !el) return;
     if (!el) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); el = document.createElement("div"); el.className = "tn-av"; el.setAttribute("role", "status"); }
     if (!el.isConnected) p.insertAdjacentElement(p.matches(".jc-une") ? "beforebegin" : "afterend", el);
-    el.innerHTML = L.map(t => '<a href="#arcade">' + COUPE + "<span><b>" + h(t.nom) + "</b>" + texte(t) + "</span><em>" + (reste(t) ? "Jouer" : "Voir") + "</em></a>").concat(F.map(d => '<a href="#arcade">' + COUPE + "<span><b>" + (d.contre === "???" ? "Un défi vous attend" : h(d.contre) + (d.echelle ? " vise votre place" : " vous défie")) + "</b>" + (d.echelle ? "Défi d'échelle. " : "") + encore(d.reste) + quand(d.fin) + ".</span><em>Jouer</em></a>")).join(""); voir();
+    el.innerHTML = L.length + F.length > 1 ? reunir(L, F) : L.map(t => '<a href="#arcade">' + COUPE + "<span><b>" + h(t.nom) + "</b>" + texte(t) + "</span><em>" + (reste(t) ? "Jouer" : "Voir") + "</em></a>").concat(F.map(d => '<a href="#arcade">' + COUPE + "<span><b>" + (d.contre === "???" ? "Un défi vous attend" : h(d.contre) + (d.echelle ? " vise votre place" : " vous défie")) + "</b>" + (d.echelle ? "Défi d'échelle. " : "") + encore(d.reste) + quand(d.fin) + ".</span><em>Jouer</em></a>")).join(""); voir();
   }
   const voir = () => { if (el) el.hidden = !accueil() || !el.firstChild; };
   addEventListener("pharmaco-joueur", () => { if (el) el.innerHTML = ""; voir(); lire(); });
