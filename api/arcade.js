@@ -120,6 +120,23 @@ async function cleJoueur(pseudo, G) {
   return v;
 }
 
+// Pseudo et meeple de chacun (demande du pharmacien, 1er janvier), rangés aux initiales : lus dans les fiches du concours, gardés dix minutes par
+// instance, jamais le nom de liste. Servis aux joueurs connectés seulement (k.g) ; fiches illisibles : la page montre les initiales.
+let fiches = { t: 0, M: new Map() };
+async function lireFiches() {
+  if (Date.now() - fiches.t < 600000) return fiches.M;
+  const M = new Map(), lire = async f => { const r = await get(f, LECTURE); return r && r.statusCode === 200 ? JSON.parse((await new Response(r.stream).text()) || '{}') : {}; }, u = j => (typeof j.l === 'string' && j.l ? digest(norm(j.l.trim())).toString('hex').slice(0, 16) : '');
+  for (const [f, x] of [['enigme.json', ''], [Restreint.FILE_JOUEURS, 'r:']]) for (const [k, j] of Object.entries(await lire(f))) if (j && typeof j.p === 'string') M.set(x + (u(j) || k), [j.p, Array.isArray(j.a) ? j.a : null]);
+  fiches = { t: Date.now(), M }; return M;
+}
+async function visages(S) {
+  let M; try { M = await lireFiches(); } catch (e) { return {}; } const G = {};
+  // Une ligne d'un tableau peut porter d'anciennes initiales de la même personne : elle garde son pseudo.
+  for (const L of Object.values(S.t)) for (const x of L) { const f = S.j[x[4]], g = M.get((f && f.u) || x[4]); if (g) G[x[0]] = g; }
+  for (const [k, f] of Object.entries(S.j)) { const g = f.i && M.get(f.u || k); if (g) G[f.i] = g; }
+  return G;
+}
+
 // Vues servies : les tableaux, sans la clé du joueur ; le grand chelem et le championnat, recalculés à la lecture.
 const tables = S => Object.fromEntries(Object.entries(S.t).map(([n, L]) => [n, L.map(x => x.slice(0, 4))]));
 const grand = S => Object.values(S.j).filter(x => x.i).map(x => { const B = Object.entries(x.s || {}).filter(([n]) => estBorne(n)); return [x.i, B.reduce((t, [, v]) => t + Math.min(SUR, v.n || 0), 0), B.length, B.reduce((t, [, v]) => t + (v.b || 0), 0)]; })
@@ -163,7 +180,7 @@ const classer = (S, jour) => {
 };
 const vue = (S, jour) => ({ t: tables(S), g: grand(S), c: championnat(S), w: semaine(S, jour), q: disciplines(jour), ...(S.o ? { o: Tournois.vue(S, handler.maintenant()) } : {}) });
 // Détails de chaque joueur (k) : pour un joueur connecté seulement (choix du pharmacien, 31 décembre), jamais dans la lecture publique.
-const vueJoueur = (S, jour) => ({ ...vue(S, jour), k: classer(S, jour) });
+const vueJoueur = (S, jour, g) => ({ ...vue(S, jour), k: { ...classer(S, jour), ...(g ? { g } : {}) } });
 const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
 // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
 const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
@@ -229,7 +246,7 @@ const handler = async (req, res) => {
     const qui = PRENOM.test(pseudo) ? await cleJoueur(pseudo, G) : null, k = qui && qui.k;
     if (!qui) return res.status(403).json({ error: 'joueur' });
 
-    if (b.action === 'salle') return res.status(200).json(vueJoueur((await lireSalle()).S, jour));
+    if (b.action === 'salle') { const S = (await lireSalle()).S; return res.status(200).json(vueJoueur(S, jour, await visages(S))); }
     if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}), ...(f.h ? { h: f.h } : {}) }); }
 
     // Tournois : lecture (« tournois »), puis inscription, retrait, essai lancé, résultat (api/_tournois.js).
@@ -299,7 +316,7 @@ const handler = async (req, res) => {
   }
 };
 handler.maintenant = () => new Date(); // remplaçable par le banc d'essai
-handler.oublier = () => connus.clear(); // fiches gardées dix minutes, oubliées par le banc d'essai
+handler.oublier = () => { connus.clear(); fiches.t = 0; }; // fiches gardées dix minutes, oubliées par le banc d'essai
 handler.toutOuvert = false; // vrai dans les bancs qui ne jouent pas le calendrier
 handler.salle = SALLE; handler.disciplines = DISCIPLINES;
 module.exports = handler;
