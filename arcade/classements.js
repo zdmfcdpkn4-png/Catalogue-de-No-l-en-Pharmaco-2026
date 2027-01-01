@@ -2,7 +2,8 @@
    l'onglet Palmarès de la page Arcade, monté par arcade/module.js. Classement individuel (demande du pharmacien, 31 décembre :
    sans les brigades) ; quatre sous-menus : Général, ouvert d'office, Vue d'ensemble, Disciplines, Badges et médailles ; lignes à déplier. Lecture seule, aucun appel serveur d'ici : tout vient de GET /api/arcade (champ k, voir classer dans api/arcade.js)
    et des tableaux des bornes. Joueurs par leurs initiales, jamais de temps de jeu ni de nombre de parties d'une personne : aucun badge ne récompense
-   l'assiduité, et aucun ne donne d'avantage. Compétitions datées : hors de ce fichier (session « tournois et compétitions »).
+   l'assiduité, et aucun ne donne d'avantage. Cinquième sous-menu « Compétitions » (demande du pharmacien, 1er janvier) : l'échelle et les tournois
+   terminés, lus dans window.PharmacoCompetitions = { tournois, defis }, que pose arcade/tournois.js (évènement pm-competitions) ; absent sinon.
 
    PharmacoClassements(pan, scores, o) -> { dessiner(alerte) } ; pan : le panneau ; scores : classements(), table(jeu), initiales() ;
    o : semaine() et coupes(), qui rendent le HTML des deux blocs gardés du Palmarès. */
@@ -85,12 +86,21 @@ window.PharmacoClassements = (pan, scores, o) => {
     const x = JO.find(y => y.i === moi()), b = BADGES[bad], v = x ? Math.min(b[2](x), b[3]) : 0, H = JO.filter(y => aB(y, b));
     return '<div class="cl-g2"><div class="cl-c"><h3>' + (x ? "Vos badges : " + BADGES.filter(y => aB(x, y)).length + " sur " + BADGES.length : "Les dix badges") + '</h3><p class="cl-m">Des bouchons sertis, pour l\'honneur : aucun avantage de jeu.' + (x ? "" : " Inscrivez vos initiales au tableau d'une borne pour suivre les vôtres.") + '</p><div class="cl-bd">' + BADGES.map((y, i) => { const n = x ? Math.min(y[2](x), y[3]) : 0; return '<button type="button" data-cg="' + i + '" aria-pressed="' + (i === bad) + '" class="' + (x && n >= y[3] ? "" : "nul") + '">' + bouchon(y) + "<b>" + y[0] + "</b><small>" + (!x ? "Voir la règle" : n >= y[3] ? "Obtenu" : n + " sur " + y[3]) + "</small></button>"; }).join("") + '</div></div><div class="cl-pile"><div class="cl-c" id="cl-badge" style="--k:' + MD[b[5]][1] + '"><h3>' + b[0] + "</h3><p>" + b[1] + ".</p>" + (x ? jauge(v, b[3]) + "<p>Vous : " + v + " sur " + b[3] + (v >= b[3] ? ", badge obtenu" : "") + ".</p>" : "") + '<p class="cl-m">' + (H.length ? pl(H.length, "joueur l'a", "joueurs l'ont") + " : " + H.map(y => h(y.i)).join(", ") + "." : "Personne ne l'a encore.") + '</p></div><div class="cl-c"><h3>' + (x ? "Vos médailles" : "Les médailles") + '</h3><p class="cl-m">Une par niveau réussi : bronze, niveau réussi ; argent, 60 % d\'un niveau parfait ; or, 80 % ; platine, 98 %.</p><p class="cl-m"><b>Iridium :</b> pour une borne menée jusqu\'au niveau 10. Elle ne se perd jamais et chacun peut la viser.</p>' + (x ? medailles(x.m, x.ir) + "<h3>Tous les joueurs classés</h3>" : "") + medailles([0, 1, 2, 3].map(i => som(JO.map(y => y.m[i]))), som(JO.map(y => y.ir))) + "</div></div></div>";
   };
-  const VUES = [["general", "Général", general], ["ensemble", "Vue d'ensemble", ensemble], ["disciplines", "Disciplines", disciplines], ["badges", "Badges et médailles", badges]];
+  // Compétitions : initiales et résultats seulement, jamais un nombre de défis par personne. defis est nul avant l'ouverture, le 25 janvier (date tenue par le serveur).
+  const duels = () => { const c = window.PharmacoCompetitions || {}; return { E: (c.defis && c.defis.echelle) || [], F: (c.tournois || []).filter(t => t.phase === "fini" && t.podium) }; };
+  const competitions = () => {
+    const { E, F } = duels(), le = d => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
+    const echelle = E.length ? '<div class="cl-c" style="--k:#FFE27A"><h3>L\'échelle</h3><p class="cl-m">Battez l\'une des trois personnes juste au-dessus de vous et prenez sa place. Les défis se lancent dans l\'onglet Jouer.</p><ol class="cl-ec">' + E.map((x, k) => "<li" + (x.moi ? ' class="moi"' : "") + ">" + rang(k + 1) + "<b>" + h(x.i) + (x.moi ? '<span class="sr"> (vous)</span>' : "") + "</b><small>" + (x.occupe ? "Défi en cours" : x.defi ? "À votre portée" : "") + "</small></li>").join("") + "</ol></div>" : "";
+    const tournois = F.map(t => { const [[v], [f], d, q] = t.podium; return '<div class="cl-c"><h3>' + h(t.nom) + '</h3><p class="cl-m">Tournoi terminé le ' + le(t.fin) + ", " + pl(t.n, "joueur") + ".</p>" + podium([[v, "Vainqueur"], [f, "Finaliste"]].concat(q ? [[d[0], "Troisième"]] : []), x => x) + (!q && d.length ? "<p>" + (d.length > 1 ? "Demi-finalistes : " : "Demi-finaliste : ") + d.map(ini).join(" et ") + ".</p>" : "") + "</div>"; }).join("");
+    return '<div class="' + (echelle && tournois ? "cl-g2" : "cl-pile") + '">' + echelle + (tournois && '<div class="cl-pile">' + tournois + "</div>") + "</div>";
+  };
+  const VUES = [["general", "Général", general], ["ensemble", "Vue d'ensemble", ensemble], ["disciplines", "Disciplines", disciplines], ["badges", "Badges et médailles", badges]], COMP = ["competitions", "Compétitions", competitions];
 
   /* ---------- Affichage ---------- */
   const repere = e => { const x = e && e.closest && e.closest("[data-cv],[data-cb],[data-cd],[data-ct],[data-cg],[data-n],summary"); if (!x || !pan.contains(x)) return ""; if (x.matches("summary")) return '[data-cle="' + x.parentElement.dataset.cle + '"]>summary'; for (const a of ["cv", "cb", "cd", "ct", "cg", "n"]) if (x.dataset[a] !== undefined) return "[data-" + a + '="' + x.dataset[a] + '"]'; return ""; };
   function dessiner(alerte) {
-    lire(); const html = ((alerte || "") + '<div class="cla"><nav class="cl-ch cl-nav" aria-label="Classements de l\'arcade">' + VUES.map(([k, t]) => '<button type="button" data-cv="' + k + '"' + (k === vue ? ' aria-current="true"' : "") + ">" + t + '</button>').join("") + '</nav><div class="cl-vue">' + VUES.find(x => x[0] === vue)[2]() + '</div></div><p class="arc-p arc-l">Le concours de Noël garde son propre palmarès, inchangé : <a href="#vote">Palmarès 2026</a>.</p>').replace(/ ([:;?])/g, "\u00a0$1"); // pas de deux-points seul en début de ligne
+    lire(); const c0 = duels(), V = c0.E.length || c0.F.length ? VUES.concat([COMP]) : VUES; if (!V.some(x => x[0] === vue)) vue = "general"; // plus rien à montrer : retour au général
+    const html = ((alerte || "") + '<div class="cla"><nav class="cl-ch cl-nav" aria-label="Classements de l\'arcade">' + V.map(([k, t]) => '<button type="button" data-cv="' + k + '"' + (k === vue ? ' aria-current="true"' : "") + ">" + t + '</button>').join("") + '</nav><div class="cl-vue">' + V.find(x => x[0] === vue)[2]() + '</div></div><p class="arc-p arc-l">Le concours de Noël garde son propre palmarès, inchangé : <a href="#vote">Palmarès 2026</a>.</p>').replace(/ ([:;?])/g, "\u00a0$1"); // pas de deux-points seul en début de ligne
     if (html === dernier && pan.querySelector(".cla")) return; dernier = html;
     const f = repere(document.activeElement), X = [...pan.querySelectorAll(".cl-ch")].map(e => e.scrollLeft); pan.innerHTML = html;
     const N = [...pan.querySelectorAll(".cl-ch")]; N.forEach((e, i) => { e.scrollLeft = X[i] || 0; const a = e.querySelector("[aria-current],[aria-pressed=true]"); if (a && (a.offsetLeft - e.offsetLeft < e.scrollLeft || a.offsetLeft - e.offsetLeft + a.offsetWidth > e.scrollLeft + e.clientWidth)) e.scrollLeft = a.offsetLeft - e.offsetLeft - 40; });
@@ -103,6 +113,7 @@ window.PharmacoClassements = (pan, scores, o) => {
     dessiner(garde ? garde.outerHTML : ""); const c = bas && pan.querySelector(bas); if (c && innerWidth < 860) c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   });
   pan.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.cle; if (k) { e.target.open ? ouverts.add(k) : ouverts.delete(k); dernier = ""; } }, true);
+  addEventListener("pm-competitions", () => { const c = K && !pan.hidden && pan.querySelector(".cla"), a = c && c.previousElementSibling; if (c) dessiner(a ? a.outerHTML : ""); });
   return { dessiner };
 };
 // Couleur des disciplines, dans l'ordre de scores.classements().q ([[nom, [bornes]]]) : lue aussi par module.js.
