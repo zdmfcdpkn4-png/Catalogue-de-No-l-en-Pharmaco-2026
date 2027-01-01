@@ -15,19 +15,20 @@ const J = PharmacoArcadeNiveaux.chariots._coeur;
 let g = 20261224; const alea = () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(6.2832 * alea());
 // rea (s) : temps entre deux décisions ; sd : erreur de guidon ; ret (s) : retard du geste ; oubli : décisions manquées ; der : part des virages pris en dérapage ;
-// dose : écart sur la seringue ; aveugle : part des obstacles pas vus à temps ; audace : part des tapis tentés.
+// dose : écart sur la seringue ; aveugle : part des obstacles pas vus à temps ; audace : part des tapis et passages tentés (relevée le 1er janvier : ils sont annoncés 62 m avant) ;
+// plaque : part des plaques d'élan visées ; usage : chance, à chaque décision, de déclencher l'effet en réserve quand le moment s'y prête.
 const PROFILS = {
-  adroit: { rea: .07, sd: .1, ret: .05, oubli: .02, der: .97, dose: .07, aveugle: .04, audace: .95 },
-  moyen: { rea: .13, sd: .24, ret: .1, oubli: .1, der: .7, dose: .17, aveugle: .16, audace: .6 },
-  maladroit: { rea: .22, sd: .42, ret: .17, oubli: .22, der: .32, dose: .3, aveugle: .34, audace: .3 },
+  adroit: { rea: .07, sd: .1, ret: .05, oubli: .02, der: .97, dose: .07, aveugle: .04, audace: .97, plaque: .95, usage: .5 },
+  moyen: { rea: .13, sd: .24, ret: .1, oubli: .1, der: .7, dose: .17, aveugle: .16, audace: .8, plaque: .7, usage: .2 },
+  maladroit: { rea: .22, sd: .42, ret: .17, oubli: .22, der: .32, dose: .3, aveugle: .34, audace: .55, plaque: .4, usage: .06 },
 };
 function course(p, n, graine, f, mem, opt) {
   const ER = ((opt || {}).erreurs || []).slice(); let rate = -1;   // une erreur : le guidon reste droit et le dérapage lâché pendant quatre dixièmes de seconde, en plein virage
-  const s = J.creer(n, graine, mem); let td = 0, file = [], b = 0, o = {}, vir = -1; s.pire = 0; const tirer = () => { o = { loin: p.loin || 1, dose: 1 + gauss() * p.dose * f, aveugle: alea() < p.aveugle * f, audace: alea() < p.audace, derape: alea() < p.der }; };
+  const s = J.creer(n, graine, mem); let td = 0, file = [], b = 0, o = {}, vir = -1; s.pire = 0; const tirer = () => { o = { loin: p.loin || 1, dose: 1 + gauss() * p.dose * f, aveugle: alea() < p.aveugle * f, audace: alea() < p.audace, derape: alea() < p.der, plaque: alea() < p.plaque }; };
   tirer(); let gard = 0;
   while (!s.fini && gard++ < 40000) {
     if (s.inter) { J.suivante(s); td = 0; file = []; continue; } const k = Math.floor(s.j.z / 45); if (k !== vir) { vir = k; tirer(); }
-    if (s.t >= td) { td = s.t + p.rea * f * (.6 + .8 * alea()); if (alea() >= p.oubli * f) { const c = J.conseil(s, o); b = b * .6 + gauss() * p.sd * f * .8; file.push([s.t + p.ret * f, Math.max(-1, Math.min(1, c.dir + b)), c.der]); } }
+    if (s.t >= td) { td = s.t + p.rea * f * (.6 + .8 * alea()); if (alea() >= p.oubli * f) { const c = J.conseil(s, o); b = b * .6 + gauss() * p.sd * f * .8; if (c.use && alea() < p.usage) s.use = true; file.push([s.t + p.ret * f, Math.max(-1, Math.min(1, c.dir + b)), c.der]); } }
     while (file.length && file[0][0] <= s.t) { const q = file.shift(); s.dir = q[1]; s.derape = q[2]; }
     if (ER.length && (s.im + s.j.z / s.L) / s.p.ms.length > ER[0] && Math.abs(J.lire(s.T.ku, s.j.z)) > .03) { ER.shift(); rate = s.t + .4; } if (s.t < rate) { s.dir = 0; s.derape = false; }
     J.unPas(s); if (opt && opt.log) opt.log(s); s.pire = Math.max(s.pire, s.immobile); s.evt.length = 0;
@@ -36,14 +37,15 @@ function course(p, n, graine, f, mem, opt) {
 const MARTEAUX = {
   'rien': null, 'dérapage tenu sans cesse': s => { s.derape = true; }, 'dérapage à 6 coups par seconde': s => { s.derape = s.t * 6 % 1 < .5; }, 'dérapage à 1 coup par seconde': s => { s.derape = s.t % 1 < .85; },
   'guidon à fond à droite': s => { s.dir = 1; }, 'guidon à droite, dérapage tenu': s => { s.dir = 1; s.derape = true; },
-  'touches au hasard': (s, m) => { if (s.t >= m.t) { m.t = s.t + .12 + alea() * .2; s.dir = Math.floor(alea() * 3) - 1; s.derape = alea() < .5; } }, 'doigt agité partout': (s, m) => { if (s.t >= m.t) { m.t = s.t + .16; s.dir = alea() * 2 - 1; s.derape = alea() < .3; } },
+  'effet martelé sans conduire': s => { s.use = true; },
+  'touches au hasard': (s, m) => { if (s.t >= m.t) { m.t = s.t + .12 + alea() * .2; s.use = alea() < .3; s.dir = Math.floor(alea() * 3) - 1; s.derape = alea() < .5; } }, 'doigt agité partout': (s, m) => { if (s.t >= m.t) { m.t = s.t + .16; s.dir = alea() * 2 - 1; s.derape = alea() < .3; } },
   'zigzag régulier': s => { s.dir = Math.sign(Math.sin(s.t * 6)); s.derape = Math.sin(s.t * 3) > 0; }, 'petits zigzags sans déraper': s => { s.dir = .6 * Math.sign(Math.sin(s.t * 9)); },
 };
 function marteler(n, f, graine) { const s = J.creer(n, graine, {}), m = { t: 0 }; s.pire = 0; let k = 0; while (!s.fini && k++ < 60000) { if (s.inter) { J.suivante(s); m.t = 0; continue; } if (f) f(s, m); J.unPas(s); s.pire = Math.max(s.pire, s.immobile); s.evt.length = 0; } return s; }
 // La course sans faute : un pilote qui, cinq fois par seconde, essaie quelques trajectoires sur une copie de la course, une seconde et demie devant lui, et garde la meilleure. Aucun hasard de geste.
-function copie(s) { const k = q => Object.assign({}, q), c = Object.assign({}, s, { j: k(s.j), R: s.R.map(k), obs: s.obs.map(k), portes: s.portes.map(k), gates: s.gates.map(k), rc: s.rc.map(k), st: k(s.st), champ: k(s.champ), evt: [], gains: [], mem: {}, h: () => .5, T: Object.assign({}, s.T, { vir: s.T.vir.map(k) }) }); return c; }
+function copie(s) { const k = q => Object.assign({}, q), c = Object.assign({}, s, { j: k(s.j), R: s.R.map(k), obs: s.obs.map(k), portes: s.portes.map(k), gates: s.gates.map(k), rc: s.rc.map(k), pl: s.pl.map(k), onde: s.onde && k(s.onde), alerte: s.alerte && k(s.alerte), st: k(s.st), champ: k(s.champ), evt: [], gains: [], mem: {}, h: () => .5, T: Object.assign({}, s.T, { vir: s.T.vir.map(k) }) }); return c; }
 const ESSAIS = []; for (const b of [0, -.35, .35, -.8, .8]) for (const der of [1, 0]) ESSAIS.push({ b, der }); ESSAIS.push({ b: 0, der: 1, dose: .92 }, { b: 0, der: 1, loin: 1.7 }, { b: -.35, der: 1, loin: 1.7 }, { b: .35, der: 1, loin: 1.7 });
-function mene(s, q, t) { if (Math.round(s.t * 60) % 3 === 0 || !s.cs) s.cs = J.conseil(s, { dose: q.dose || 1, audace: true, derape: !!q.der, loin: q.loin || 1 }); s.dir = Math.max(-1, Math.min(1, s.cs.dir + (t < .45 ? q.b : 0))); s.derape = s.cs.der; J.unPas(s); }
+function mene(s, q, t) { if (Math.round(s.t * 60) % 3 === 0 || !s.cs) s.cs = J.conseil(s, { dose: q.dose || 1, audace: true, derape: !!q.der, loin: q.loin || 1 }); s.dir = Math.max(-1, Math.min(1, s.cs.dir + (t < .45 ? q.b : 0))); s.derape = s.cs.der; if (s.cs.use) { s.use = true; s.cs.use = false; } J.unPas(s); }
 const PREVU = {};
 function prevoir(n, graine, o) {
   o = o || {}; const cle = n + '/' + graine, plan = PREVU[cle] || [], neuf = !PREVU[cle], s = J.creer(n, graine, {}), ER = (o.erreurs || []).slice(); let q = ESSAIS[0], t0 = -9, k = 0, i = 0, rate = -1, libre = false; s.pire = 0;
@@ -55,7 +57,7 @@ function prevoir(n, graine, o) {
 }
 const formeDe = () => Math.max(.6, 1 + gauss() * .16), nivs = (a, d) => a ? a.split(',').map(x => x - 1) : d, gr = n => process.env.AU_HASARD ? 1 + Math.floor(alea() * 1e9) : graineNiveau('chariots', n, J.TIRAGES[n] || 0), med = T => T.sort((a, b) => a - b)[Math.floor(T.length / 2)];
 // Pour equite.js : le profil expert est inventé lui aussi, un cran au-delà de l'adroit. graine règle le jeu, sel le joueur simulé.
-const PROFILS_E = Object.assign({ expert: { rea: .06, sd: .07, ret: .04, oubli: .01, der: .99, dose: .05, aveugle: .02, audace: .98 } }, PROFILS);
+const PROFILS_E = Object.assign({ expert: { rea: .06, sd: .07, ret: .04, oubli: .01, der: .99, dose: .05, aveugle: .02, audace: .99, plaque: .99, usage: .7 } }, PROFILS);
 module.exports = { course, marteler, PROFILS, MARTEAUX, J, equite: { PROFILS: PROFILS_E, tirages: J.TIRAGES, jouer(p, n, gr, sel, forme) { g = sel; const s = course(p, n, gr, forme || formeDe(), {}); return { score: J.score(s), reussi: s.reussi, t: s.tt }; } } };
 if (require.main === module) {
   const MODE = process.argv[2];
