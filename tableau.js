@@ -373,6 +373,8 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
 /* Sections : bouton flottant et liste de toutes les sections ; section en cours marquée dans le sommaire */
 .tdb-sect{position:fixed;right:74px;bottom:18px;z-index:1001;height:46px;display:inline-flex;align-items:center;gap:7px;padding:0 16px 0 13px;border-radius:999px;border:3px solid var(--v);background:var(--v);color:#fff;font:800 14.5px/1 Urbanist,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3);cursor:pointer}
 .tdb-sect[hidden]{display:none}
+.tdb-boite{padding-bottom:84px} /* place des deux boutons flottants sous « Actualiser » */
+.tdb{scroll-padding-bottom:82px} /* un champ ou un bouton atteint au clavier s'arrête au-dessus des boutons flottants */
 .tdb-sect svg{width:18px;height:18px;flex:none}
 .tdb-sect[aria-expanded="true"]{background:var(--j);color:var(--v)}
 .tdb-sect:focus-visible,.tdb-feuille a:focus-visible,.tdb-feuille button:focus-visible{outline:3px solid var(--o);outline-offset:2px}
@@ -395,7 +397,6 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
    bouton « Sections » remplace le sommaire défilant. */
 .tdb-fbtn{display:none}
 @media(max-width:600px){
-.tdb-boite{padding-bottom:84px} /* place des deux boutons flottants sous « Actualiser » */
 .tdb-filtres{margin:0 -4px 14px;padding:6px 8px;border-radius:14px;gap:8px}
 .tdb-fbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;color:var(--v);font:inherit;text-align:left;cursor:pointer;padding:2px 2px}
 .tdb-fbtn svg{width:20px;height:20px;flex:none}
@@ -852,7 +853,7 @@ a.tdb-tuile:hover .tdb-tic{transform:translateY(-2px) rotate(-6deg) scale(1.06)}
   // Icônes en relief (img/tdb/<identifiant>.svg, dessinées par la session Design) : décoratives, chargées à l'ouverture
   // du tableau seulement ; ICONES ne liste que les fichiers livrés. Sans fichier, ou s'il ne se charge pas, l'emoji reste.
   const ICONES = new Set(["reperes", "freq", "modules", "modapp", "appareils", "concours", "rythme", "retour", "cohortes", "assiduite", "podium", "comparaison", "correlation", "chaleur", "inscriptions", "jeux", "portes", "brigades", "joueurs", "attente", "t-inscrits", "t-connexions", "t-actifs", "t-actions", "t-portes", "fiche-joueur", "fiche-porte", "cadenas"]);
-  const DESSIN = { "a-suivi": "reperes", "a-bornes": "jeux", "a-jours": "freq", "a-dis": "comparaison", "a-heures": "chaleur", "a-coupes": "podium", "a-mod": "cadenas", "tournois": "podium" }; // vue arcade : icônes déjà livrées
+  const DESSIN = { "a-suivi": "reperes", "a-bornes": "jeux", "a-jours": "freq", "a-dis": "comparaison", "a-heures": "chaleur", "a-coupes": "podium", "a-mod": "cadenas", "a-defis": "brigades", "tournois": "podium" }; // vue arcade : icônes déjà livrées
   Object.keys(DESSIN).forEach(k => ICONES.add(k));
   const icone = (cle, emoji) => (ICONES.has(cle) ? '<img class="tdb-img" src="img/tdb/' + (DESSIN[cle] || cle) + '.svg" alt="" decoding="async" draggable="false"><span class="tdb-emo">' + emoji + "</span>" : emoji);
   const avecIcone = cle => (ICONES.has(cle) ? ' class="img"' : "");

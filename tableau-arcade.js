@@ -4,7 +4,8 @@
    Vie privée, à ne pas relâcher : le détail d'une borne (parties, niveaux, durée, courbe) n'est montré qu'à partir de trois joueurs, et
    une journée où moins de trois joueurs sont venus n'est jamais comptée borne par borne : elle désignerait quelqu'un.
    Deux champs facultatifs, sans lesquels leur bloc ne paraît pas : coupes [[nom, joueurs]], joueurs à null quand ils sont un ou deux ;
-   heures, vingt-quatre totaux de parties par heure de Paris, sans date.
+   heures, vingt-quatre totaux de parties par heure de Paris, sans date. Troisième champ facultatif : competitions (défis et échelle, api/_defis.js),
+   montré à partir de sa date ouvre ; un bilan à null réunit moins de trois joueurs et n'affiche aucun chiffre.
    PharmacoTableauArcade(o) -> { sections(A, P, i), clic(cible), brancher(racine) } ; styles préfixés .ta-. */
 window.PharmacoTableauArcade = o => {
   "use strict";
@@ -66,6 +67,16 @@ window.PharmacoTableauArcade = o => {
   };
   const tuile = (c, l, v, s) => '<div class="tdb-tuile ' + c + '"><span class="lab">' + l + "</span><b>" + v + "</b><small>" + s + "</small></div>";
 
+  // Défis entre deux joueurs et échelle (demande du pharmacien, 1er janvier ; ouverture le 25) : totaux d'équipe. À l'échelle, qui ne joue pas perd
+  // et un défi ne se décline pas : les libellés diffèrent.
+  function defis(i) {
+    const K = A.competitions; if (!K || !K.ouvre || jourJ < K.ouvre) return ""; const peu = '<p class="tdb-vide">Pas assez de joueurs : moins de trois.</p>';
+    const bloc = (t, x, M, plus) => '<div><h4 class="tdb-h4">' + t + "</h4>" + (x ? '<div class="tdb-reps">' + M.map(([k, l, s]) => repere(l, nb(x[k]), s)).join("") + "</div>" : peu) + (plus || "") + "</div>";
+    return sec("🤝", "Défis et échelle", "En cours, et terminés sur les " + K.jours + " derniers jours : les plus anciens ne sont pas gardés. Totaux de l'équipe, à partir de trois joueurs.", '<div class="tdb-grille g2b ta-df">'
+      + bloc("Défis entre deux joueurs", K.defis, [["encours", "En cours", "48 heures pour jouer"], ["joues", "Joués", "par les deux joueurs"], ["sans", "Expirés", "sans que les deux aient joué"], ["declines", "Déclinés", "par le joueur défié"]])
+      + bloc("Échelle", K.echelle, [["encours", "En cours", "sept jours pour jouer"], ["joues", "Terminés", "forfaits compris"], ["sans", "Expirés", "sans aucun essai"]], '<p class="tdb-note">' + (K.inscrits === null ? "Moins de trois joueurs inscrits à l'échelle." : pl(K.inscrits, "joueur inscrit", "joueurs inscrits") + " à l'échelle aujourd'hui.") + "</p>") + "</div>", i, "a-defis");
+  }
+
   /* ---------- La vue ---------- */
   function sections(donnees, periode, i, auj) {
     A = donnees; P = periode; jourJ = auj;
@@ -91,7 +102,7 @@ window.PharmacoTableauArcade = o => {
     return s + sec("🛂", "Modération des initiales", "« Effacer » retire ces initiales et leurs scores du tableau ; « Refuser » les interdit aussi pour la suite. Sans retour possible.",
       (A.initiales.length ? '<ul class="tdb-puces tdb-ini">' + A.initiales.map(x => '<li><button type="button" data-ini="' + h(x[0]) + '">' + h(x[0]) + " (" + x[1] + ")</button></li>").join("") + "</ul>" : '<p class="tdb-vide">Aucune initiale au tableau.</p>')
       + '<div class="ta-o"><input id="tdbIni" maxlength="3" size="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC" aria-label="Trois initiales"><button class="tdb-btn disc" type="button" data-a="arc-effacer">Effacer</button><button class="tdb-btn disc" type="button" data-a="arc-refuser">Refuser</button><span id="tdbIniM" role="status"></span></div>'
-      + (A.refus.length ? '<p class="tdb-note">Déjà refusées : ' + h(A.refus.join(", ")) + ".</p>" : ""), i++, "a-mod");
+      + (A.refus.length ? '<p class="tdb-note">Déjà refusées : ' + h(A.refus.join(", ")) + ".</p>" : ""), i++, "a-mod") + defis(i);
   }
 
   /* ---------- Fiche d'une borne ---------- */
