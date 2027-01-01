@@ -1,5 +1,5 @@
 /* Tournois de l'arcade (arcade/tournois.js). Boutons et reliefs : variables de la session design (--vj doré, --vv violet, --vc clair, --oj… au repos, --bj… enfoncés). */
-.tn{margin-top:14px;display:grid;gap:12px}.tn[hidden]{display:none}
+.tn{margin-top:14px;display:grid;gap:12px}.tn[hidden],.arc-pal .tn{display:none}
 .tn article{padding:16px;border:3px solid var(--n);border-radius:20px;background:#1A0550 radial-gradient(90% 120% at 15% 0,#5A2BC0,#1A0550);color:#FFFBF2}
 .tn h3{margin:2px 0 6px;font:400 1.6rem/1.1 var(--ti);color:#FFE27A;letter-spacing:0;text-transform:none}.tn p{margin:0;max-width:62ch}.tn .tn-p{font-weight:800;color:#D9CEF7}.tn-m:empty{display:none}.tn .tn-m{margin-top:10px;color:#FFE27A}
 .tn ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}

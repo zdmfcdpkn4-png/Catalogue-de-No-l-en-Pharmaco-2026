@@ -170,7 +170,7 @@ function reglages(c, J, OUVRE) {
   if (!B(c.b, 1, 5) || new Set(c.b).size !== c.b.length || !B(c.f, 4, 4)) return 'bornes';
   if (c.b.some(n => module.exports.ouvre(n) > c.d) || c.f.some(n => module.exports.ouvre(n) > plus(c.d, c.dp))) return 'fermee'; // borne pas encore libérée au premier jour des poules, ou de l'élimination (au plus tôt : le nombre de tours dépend des inscriptions)
   if (!entier(c.nb, 1, 10) || !entier(c.nf, 1, 10)) return 'niveau';
-  return { n: nom, d: c.d, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf, ...(c.pf === true ? { pf: true } : {}) };
+  return { n: nom, d: c.d, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf, ...(c.pf === true && c.d >= Defis.OUVRE ? { pf: true } : {}) };
 }
 function administrer(S, t, date, OUVRE, id, graine) {
   const J = jours(date), O = S.o || (S.o = {}), T = typeof t.id === 'string' && Object.hasOwn(O, t.id) ? O[t.id] : null, qui = i => { const e = Object.entries(S.j).find(([, f]) => f.i && f.i === i); return e && { k: e[0], u: e[1].u }; };

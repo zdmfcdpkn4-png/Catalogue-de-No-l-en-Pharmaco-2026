@@ -5,6 +5,7 @@
 // Défi : 48 heures, trois essais chacun, le meilleur compte, puis le deuxième, puis le troisième. Il faut que les deux aient joué, sinon personne ne gagne.
 // Échelle : sept jours (congés, repos), borne tirée au sort ; qui ne joue pas perd, à égalité la place ne change pas. Gagné : on prend la place, les autres descendent d'un rang.
 const crypto = require('crypto');
+const OUVRE = '2027-01-25'; // date du pharmacien (1er janvier) : avant, ni défi, ni échelle, ni petite finale, rien ne se voit
 const H = 3600e3, ESSAIS = 3, DELAI = 48 * H, DELAI_E = 168 * H, GRACE = H / 2, REPOS = 168 * H, GARDE = 336 * H, ENVOIS = 3, RECUS = 5, ECART = 3, NIV_E = 2, MAX = 400;
 const ACTIONS = ['defier', 'retirer', 'rejoindre', 'quitter', 'essai-defi', 'resultat-defi'];
 const PARIS = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' });
@@ -28,6 +29,7 @@ function regler(S, t) {
   }
   F.L = F.L.filter(d => !d.z || t - d.z < GARDE); return F;
 }
+const ouvert = date => PARIS.format(date) >= module.exports.OUVRE;
 const ouverts = (S, date) => Boolean(S.f && Array.isArray(S.f.L) && S.f.L.some(d => !d.z && date <= d.f));
 
 function noms(S) { const M = new Map(); for (const [k, f] of Object.entries(S.j)) if (f.i) M.set(f.u || k, f.i); return M; }
@@ -41,6 +43,7 @@ function visable(F, uid, cible, t) {
 
 // Ce que voit un joueur connecté, en initiales : ses défis, l'échelle, qui il peut défier. Le score de l'autre reste caché jusqu'à la fin.
 function vue(S, date, uid, T) {
+  if (!ouvert(date)) return undefined;
   const t = +date, jour = PARIS.format(date), F = regler(S, t), N = noms(S), nom = u => N.get(u) || '???';
   const L = F.L.filter(d => d.a === uid || d.b === uid).map(d => {
     const m = d.a === uid ? 'a' : 'b', o = m === 'a' ? 'b' : 'a', M = d['e' + m], X = notes(M), Y = notes(d['e' + o]);
@@ -54,6 +57,7 @@ function vue(S, date, uid, T) {
 
 // Une action d'un joueur : { e: motif } ou { ok: réponse }. Ne touche qu'à S, peut être rejouée. T : _tournois.js (bornes au tirage fixe et leur date).
 function agir(S, b, q, date, T) {
+  if (!ouvert(date)) return { e: 'avenir' };
   const t = +date, F = regler(S, t), uid = uidDe(q), f = S.j[q.k];
   if (b.action === 'defier' || b.action === 'rejoindre') if (!f || !f.i) return { e: 'initiales' };
   if (b.action === 'rejoindre') { if (!F.e.includes(uid)) F.e.push(uid); return { ok: {} }; }
@@ -83,4 +87,10 @@ function agir(S, b, q, date, T) {
 }
 // Fiche effacée : ses défis et sa place partent avec elle.
 function oublier(S, uid) { if (S.f) { const F = base(S); F.L = F.L.filter(d => d.a !== uid && d.b !== uid); F.e = F.e.filter(u => u !== uid); } }
-module.exports = { ACTIONS, vue, agir, ouverts, oublier, regler };
+// Tableau de bord : totaux d'équipe, sans initiales ; null s'ils ne réunissent pas trois joueurs (à un ou deux, ce serait le relevé d'une personne).
+function relever(S, date) {
+  const F = regler({ j: {}, f: JSON.parse(JSON.stringify(S.f || {})) }, +date), D = F.L.filter(d => !d.r), E = F.L.filter(d => d.r), des = L => new Set(L.flatMap(d => [d.a, d.b])).size, n = (L, f) => (des(L) >= 3 ? f(L) : null);
+  const bilan = L => n(L, L => ({ encours: L.filter(d => !d.z).length, joues: L.filter(d => d.z && (d.g || d.x === 'egal')).length, sans: L.filter(d => d.x === 'sans').length, declines: L.filter(d => d.x === 'refus').length }));
+  return { ouvre: module.exports.OUVRE, jours: GARDE / 24 / H, defis: bilan(D), echelle: bilan(E), inscrits: F.e.length >= 3 ? F.e.length : null };
+}
+module.exports = { ACTIONS, OUVRE, vue, agir, ouverts, ouvert, oublier, regler, relever };

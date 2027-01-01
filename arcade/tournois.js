@@ -23,7 +23,7 @@ window.PharmacoTournois = function (tete, salle, scores) {
   async function vider() { let der = {}; for (const x of file()) { const r = await demander(Object.assign({ action: "resultat" }, x)); if (r.e === "serveur" || r.e === "joueur") return r; ranger(file().filter(y => y.jeton !== x.jeton)); der = r; } return der; }
   async function lire() {
     let r; if (moi() && code()) { await vider(); r = await demander({ action: "tournois" }); } else r = await fetch(API, { cache: "no-store" }).then(x => (x.ok ? x.json() : { e: "serveur" })).catch(() => ({ e: "serveur" }));
-    if (r.e && L.length) return false; L = Array.isArray(r.o) ? r.o : []; dessiner(); if (defis) defis.recevoir(r.f); recu = r.f; return !r.e;
+    if (r.e && L.length) return false; L = Array.isArray(r.o) ? r.o : []; dessiner(); if (defis) defis.recevoir(r.f); recu = r.f; window.PharmacoCompetitions = { tournois: L, defis: r.f || null }; dispatchEvent(new Event("pm-competitions")); return !r.e; // lu par l'onglet des scores (classements.js)
   }
 
   /* ---------- Encadré ---------- */
