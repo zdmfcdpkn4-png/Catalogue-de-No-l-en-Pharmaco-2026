@@ -31,7 +31,8 @@ const iniDe = (S, T, uid) => { const f = ficheDe(S, uid); return f ? f.i || '???
 
 // Inscriptions : des volontaires seulement (demande du pharmacien, 1er janvier). Elles ferment le soir de cloture(T), c jours avant le premier jour. L'administration
 // invite, chacun répond : T.v { uid: 1 invité, 0 « pas cette fois » } ; seul T.i, rempli par les joueurs eux-mêmes, compte.
-const cloture = T => plus(T.d, -(T.c || 1));
+// Avant le 25 janvier (Defis.OUVRE), rien ne change : l'administration inscrit encore, et la page garde son premier affichage, en initiales.
+const neuf = J => J.vrai >= Defis.OUVRE, cloture = T => plus(T.d, -(T.c || 1));
 
 // Meilleurs essais, du plus haut au plus bas ; un essai lancé jamais rendu vaut 0. null : aucun essai lancé.
 const essais = (T, uid, cle) => { const L = T.a && T.a[uid] && T.a[uid][cle]; return L && L.length ? L.map(v => (typeof v === 'number' ? v : 0)).sort((a, b) => b - a) : null; };
@@ -111,7 +112,7 @@ function aJouer(T, R, uid, J) {
 function voir(S, id, T, J, uid, admin) {
   const R = calculer(T, J.jeu), ini = u => (u ? iniDe(S, T, u) : null), tirage = admin || R.phase !== 'inscriptions';
   const v = { id, nom: T.n, phase: R.phase, d: T.d, finP: R.finP, fin: R.fin, dt: T.dt, bornes: T.b, finales: T.f, nb: T.nb, nf: T.nf, pf: Boolean(T.pf), q: T.q, n: R.n, inscrits: Object.keys(T.i).map(ini).sort(), essais: ESSAIS, clot: cloture(T), ferme: J.vrai > cloture(T) };
-  if (tirage && R.phase !== 'annule' && R.n) v.poules = R.P.map((P, p) => ({ q: R.qualifies[p], l: (R.rangs ? R.rangs[p] : P.map(u => ({ u, v: 0, s: 0, j: 0 }))).map((x, i, L) => [ini(x.u), x.v, x.s, x.j, uid && x.u === uid ? 1 : 0, L.map(y => (y === x ? null : face(T, x.u, y.u)))]) }));
+  if (tirage && R.phase !== 'annule' && R.n) v.poules = R.P.map((P, p) => ({ q: R.qualifies[p], l: (R.rangs ? R.rangs[p] : P.map(u => ({ u, v: 0, s: 0, j: 0 }))).map((x, i, L) => [ini(x.u), x.v, x.s, x.j, uid && x.u === uid ? 1 : 0, ...(neuf(J) ? [L.map(y => (y === x ? null : face(T, x.u, y.u)))] : [])]) }));
   const duel = (d, clos) => ({ a: ini(d.a), b: ini(d.b), x: d.x && (clos || d.a === uid || admin) ? d.x[0] : null, y: d.y && (clos || d.b === uid || admin) ? d.y[0] : null, ja: Boolean(d.x), jb: Boolean(d.y), g: d.g ? (d.g === d.a ? 'a' : 'b') : null, ff: d.ff, moi: uid ? (d.a === uid ? 'a' : d.b === uid ? 'b' : '') : '' });
   if (R.tours) v.tours = R.tours.map(t => ({ nom: t.nom, borne: t.borne, du: t.du, au: t.au, clos: t.clos, m: t.D.map(d => duel(d, t.clos)), ...(t.P ? { pf: duel(t.P, t.clos) } : {}) }));
   if (R.podium) v.podium = R.podium.map(L => L.map(ini));
@@ -133,7 +134,7 @@ const ACTIONS = ['inscrire', 'decliner', 'desister', 'essai', 'resultat'];
 function joueur(S, b, q, date) {
   const J = jours(date), T = S.o && typeof b.tournoi === 'string' && Object.hasOwn(S.o, b.tournoi) ? S.o[b.tournoi] : null, uid = uidDe(q);
   if (!T || T.e !== 'p') return { e: 'tournoi' };
-  if (b.action === 'decliner') { if (J.vrai >= T.d) return { e: 'close' }; if (!T.i[uid]) (T.v || (T.v = {}))[uid] = 0; return { ok: true }; }
+  if (b.action === 'decliner') { if (!neuf(J)) return { e: 'avenir' }; if (J.vrai >= T.d) return { e: 'close' }; if (!T.i[uid]) (T.v || (T.v = {}))[uid] = 0; return { ok: true }; }
   if (b.action === 'inscrire' || b.action === 'desister') {
     if (J.vrai >= T.d) return { e: 'close' };
     if (b.action === 'desister') { delete T.i[uid]; return { ok: true }; }
@@ -182,7 +183,7 @@ function reglages(c, J, OUVRE) {
   if (!B(c.b, 1, 5) || new Set(c.b).size !== c.b.length || !B(c.f, 4, 4)) return 'bornes';
   if (c.b.some(n => module.exports.ouvre(n) > c.d) || c.f.some(n => module.exports.ouvre(n) > plus(c.d, c.dp))) return 'fermee'; // borne pas encore libérée au premier jour des poules, ou de l'élimination (au plus tôt : le nombre de tours dépend des inscriptions)
   if (!entier(c.nb, 1, 10) || !entier(c.nf, 1, 10)) return 'niveau';
-  return { n: nom, d: c.d, c: c.c || 1, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf, ...(c.pf === true && c.d >= Defis.OUVRE ? { pf: true } : {}) };
+  return { n: nom, d: c.d, c: (neuf(J) && c.c) || 1, dp: c.dp, dt: c.dt, np: c.np, q: c.q, b: c.b, f: c.f, nb: c.nb, nf: c.nf, ...(c.pf === true && c.d >= Defis.OUVRE ? { pf: true } : {}) };
 }
 function administrer(S, t, date, OUVRE, id, graine) {
   const J = jours(date), O = S.o || (S.o = {}), T = typeof t.id === 'string' && Object.hasOwn(O, t.id) ? O[t.id] : null, qui = i => { const e = Object.entries(S.j).find(([, f]) => f.i && f.i === i); return e && { k: e[0], u: e[1].u }; };
@@ -195,6 +196,12 @@ function administrer(S, t, date, OUVRE, id, graine) {
   if (t.faire === 'publier') { T.e = 'p'; return { ok: {} }; }
   if (t.faire === 'retirer-annonce') { T.e = 'b'; return { ok: {} }; }
   if (t.faire === 'tirer') { delete T.m; T.g = graine; return { ok: {} }; }
+  if (t.faire === 'inscrits' && !neuf(J)) { // liste complète voulue : ajoute et retire ; avant le 25 janvier seulement
+    if (!Array.isArray(t.liste) || t.liste.length > MAX) return { e: 'inscrits' }; const N = {};
+    for (const i of t.liste) { const q = qui(i); if (!q) return { e: 'inscrits' }; N[uidDe(q)] = { k: q.k }; }
+    T.i = N; return { ok: {} };
+  }
+  if (!neuf(J) && t.faire !== 'poules') return { e: 'faire' };
   if (t.faire === 'inviter') { // jamais d'inscription d'office : une invitation, que chacun accepte ou non ; qui a dit « pas cette fois » n'est pas relancé
     if (!Array.isArray(t.qui) || !t.qui.length || t.qui.length > 400) return { e: 'inscrits' }; const L = t.qui.map(qui); if (L.some(q => !q)) return { e: 'inscrits' };
     const V = T.v || (T.v = {}); for (const q of L) { const u = uidDe(q); if (!T.i[u] && !(u in V)) V[u] = 1; } return { ok: {} };

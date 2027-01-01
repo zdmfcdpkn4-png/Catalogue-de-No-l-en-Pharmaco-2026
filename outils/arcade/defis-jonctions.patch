@@ -1,5 +1,5 @@
 diff --git a/api/arcade.js b/api/arcade.js
-index cf8419dd..107f5221 100644
+index cf8419dd..a4b61a27 100644
 --- a/api/arcade.js
 +++ b/api/arcade.js
 @@ -32,6 +32,7 @@ const fs = require('fs');
@@ -19,7 +19,7 @@ index cf8419dd..107f5221 100644
  }
  function ecrireSalle(S, etag) {
    const opts = { access: 'private', contentType: 'application/json', cacheControlMaxAge: 60 };
-@@ -120,6 +121,22 @@ async function cleJoueur(pseudo, G) {
+@@ -120,6 +121,23 @@ async function cleJoueur(pseudo, G) {
    return v;
  }
  
@@ -33,8 +33,9 @@ index cf8419dd..107f5221 100644
 +  fiches = { t: Date.now(), M }; return M;
 +}
 +async function gens(S, uid) {
++  if (!Defis.ouvert(handler.maintenant())) return undefined; // avant le 25 janvier : ni pseudo ni meeple, et la page garde son premier affichage
 +  let M; try { M = await lireFiches(); } catch (e) { return {}; }
-+  const V = uid === null ? null : new Set([uid, ...Object.values(S.o || {}).filter(T => T.e === 'p').flatMap(T => Object.keys(T.i)), ...(S.f && Defis.ouvert(handler.maintenant()) ? [...(S.f.e || []), ...(S.f.L || []).filter(d => d.a === uid || d.b === uid).flatMap(d => [d.a, d.b])] : [])]), G = {};
++  const V = uid === null ? null : new Set([uid, ...Object.values(S.o || {}).filter(T => T.e === 'p').flatMap(T => Object.keys(T.i)), ...(S.f ? [...(S.f.e || []), ...(S.f.L || []).filter(d => d.a === uid || d.b === uid).flatMap(d => [d.a, d.b])] : [])]), G = {};
 +  for (const [k, f] of Object.entries(S.j)) { const u = f.u || k; if (f.i && (!V || V.has(u)) && M.has(u)) G[f.i] = M.get(u); }
 +  return G;
 +}
@@ -42,7 +43,7 @@ index cf8419dd..107f5221 100644
  // Vues servies : les tableaux, sans la clé du joueur ; le grand chelem et le championnat, recalculés à la lecture.
  const tables = S => Object.fromEntries(Object.entries(S.t).map(([n, L]) => [n, L.map(x => x.slice(0, 4))]));
  const grand = S => Object.values(S.j).filter(x => x.i).map(x => { const B = Object.entries(x.s || {}).filter(([n]) => estBorne(n)); return [x.i, B.reduce((t, [, v]) => t + Math.min(SUR, v.n || 0), 0), B.length, B.reduce((t, [, v]) => t + (v.b || 0), 0)]; })
-@@ -161,9 +178,11 @@ const classer = (S, jour) => {
+@@ -161,9 +179,11 @@ const classer = (S, jour) => {
    return { q: disciplines(jour), j: J.sort((a, b) => som(b[1]) - som(a[1]) || b[10] - a[10]).map(x => [...x.slice(0, 10), x[11], R.map((l, n) => rang(x[12], n))]), r: R, e: E,
      d: D.slice(-14).map(d => [d, S.d[d].p]), n: [Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length, D.reduce((t, d) => t + S.d[d].p, 0)] };
  };
@@ -55,7 +56,7 @@ index cf8419dd..107f5221 100644
  const refusee = (S, i) => REFUS.includes(i) || S.x.includes(i);
  // Initiales déjà portées par un autre joueur, sur sa fiche ou sur une ligne d'un tableau.
  const prise = (S, i, k) => Object.entries(S.j).some(([q, x]) => q !== k && x.i === i) || Object.values(S.t).some(L => L.some(x => x[0] === i && x[4] !== k));
-@@ -185,7 +204,7 @@ const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (co
+@@ -185,7 +205,7 @@ const relever = S => { const J = {}; for (const x of Object.values(S.j)) for (co
    const venus = Object.values(S.j).filter(x => Object.keys(x.s || {}).length).length;
    // Coupes : joueurs ayant déposé un total, null à un ou deux ; heures : rien tant que la salle n'a pas reçu trois joueurs.
    const coupes = SALLE.noms.map(([id, nom]) => { const n = Object.values(S.j).filter(x => x.c && id in x.c).length; return [nom, n && n < MINI ? null : n]; });
@@ -64,7 +65,7 @@ index cf8419dd..107f5221 100644
  
  const handler = async (req, res) => {
    res.setHeader('Cache-Control', 'no-store');
-@@ -202,9 +221,9 @@ const handler = async (req, res) => {
+@@ -202,9 +222,9 @@ const handler = async (req, res) => {
        if (b.lire === true) { const S = (await lireSalle()).S; return res.status(200).json({ ok: true, joueurs: Object.keys(S.j).length, lignes: Object.values(S.t).reduce((t, L) => t + L.length, 0), refus: S.x, ...vueJoueur(S, jour) }); }
        // Tournois : { tournoi: { faire: "lire" | "creer" | "modifier" | "publier" | "retirer-annonce" | "inscrits" | "tirer" | "poules" | "supprimer", … } }.
        if (b.tournoi && typeof b.tournoi === 'object') {
@@ -76,7 +77,7 @@ index cf8419dd..107f5221 100644
          return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
        }
        if (b.tableau === true) return res.status(200).json({ ok: true, ...relever((await lireSalle()).S) });
-@@ -233,14 +252,15 @@ const handler = async (req, res) => {
+@@ -233,14 +253,15 @@ const handler = async (req, res) => {
      if (b.action === 'stats') { const S = (await lireSalle()).S, f = S.j[sienne(S, qui)] || {}; return res.status(200).json({ s: f.s || {}, ...(f.i ? { i: f.i } : {}), ...(f.h ? { h: f.h } : {}) }); }
  
      // Tournois : lecture (« tournois »), puis inscription, retrait, essai lancé, résultat (api/_tournois.js).
@@ -96,7 +97,7 @@ index cf8419dd..107f5221 100644
        return r.e ? res.status(400).json({ error: r.e }) : res.status(200).json(r);
      }
  
-@@ -299,7 +319,7 @@ const handler = async (req, res) => {
+@@ -299,7 +320,7 @@ const handler = async (req, res) => {
    }
  };
  handler.maintenant = () => new Date(); // remplaçable par le banc d'essai

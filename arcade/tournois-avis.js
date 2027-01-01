@@ -32,7 +32,7 @@ window.PharmacoTournoisAvis = (() => {
     const no = ++numero, A = window.PharmacoAcces, m = A && A.identite && A.identite(), code = m && A.code && A.code(); der = Date.now(); let L = [], F = [], O = [];
     if (code) try {
       const r = await fetch("/api/arcade", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "tournois", code, prenom: m.pseudo }) }); if (r.status >= 500) return;
-      const j = r.ok ? await r.json() : {}; G = j.gens || {}; O = (j.o || []).filter(t => t.phase === "inscriptions" && !t.moi && !t.ferme && t.invite !== 0).sort((a, b) => b.invite - a.invite || (a.d < b.d ? -1 : 1)).slice(0, 1); L = (j.o || []).filter(t => t.moi && (t.phase === "inscriptions" || t.phase === "poules" && reste(t) || duel(t))).sort((a, b) => (a.d < b.d ? -1 : 1));
+      const j = r.ok ? await r.json() : {}; G = j.gens || {}; O = (j.gens && j.o || []).filter(t => t.phase === "inscriptions" && !t.moi && !t.ferme && t.invite !== 0).sort((a, b) => b.invite - a.invite || (a.d < b.d ? -1 : 1)).slice(0, 1); L = (j.o || []).filter(t => t.moi && (t.phase === "inscriptions" || t.phase === "poules" && reste(t) || duel(t))).sort((a, b) => (a.d < b.d ? -1 : 1));
       F = (j.f && j.f.L || []).filter(d => !d.fini && d.reste && d.recu); // défis à relever
     } catch (e) { return; } // panne passagère : l'avis déjà affiché reste
     if (no !== numero) return; const p = q(".hero .jc-une") || q(".hero .pensee"); if (!p || !L.length && !F.length && !O.length && !el) return;

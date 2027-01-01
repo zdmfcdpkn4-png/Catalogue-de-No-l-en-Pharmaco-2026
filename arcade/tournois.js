@@ -17,7 +17,7 @@ window.PharmacoTournois = function (tete, salle, scores) {
     const m = moi(), c = code(); if (!m || !c) return { e: "joueur" };
     try { const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, body: JSON.stringify(Object.assign({ code: c, prenom: m.pseudo }, corps)) }), j = await r.json().catch(() => ({})); Ar.recevoir(j.gens); return r.ok ? j : { e: r.status >= 500 ? "serveur" : r.status === 401 ? "joueur" : j.error || "serveur" }; } catch (e) { return { e: "serveur" }; }
   }
-  let Ar = { nom: i => i, meeple: () => "", poser() {}, recevoir() {} }; // le dessin du tournoi (arbre.js) ; sans lui, les initiales
+  let Ar = { nom: i => i, meeple: () => "", poser() {}, recevoir() {}, actif: () => false }; // le dessin du tournoi (arbre.js) ; sans lui, les initiales
   const DIT = { cloture: "Les inscriptions sont closes.", joueur: "Connectez-vous avec votre fiche pour jouer un tournoi.", serveur: "Le serveur ne répond pas : réessayez dans un instant.", close: "Cette phase est close.", essais: "Vos trois essais sont joués.", complet: "Le tournoi est complet.", initiales: "Ces initiales ne conviennent pas.", prises: "Ces initiales sont déjà prises.", tournoi: "Ce tournoi n'est plus à l'affiche." };
   // Résultats pas encore reçus par le serveur : gardés sur l'appareil, au nom du joueur, et renvoyés à la visite suivante.
   const cle = () => (window.PharmacoAcces && PharmacoAcces.cle ? PharmacoAcces.cle("pm-arcade-tournois") : "pm-arcade-tournois"), file = () => { try { const x = JSON.parse(localStorage.getItem(cle())); return Array.isArray(x) ? x : []; } catch (e) { return []; } }, ranger = x => { try { x.length ? localStorage.setItem(cle(), JSON.stringify(x.slice(-12))) : localStorage.removeItem(cle()); } catch (e) {} };
@@ -37,7 +37,7 @@ window.PharmacoTournois = function (tete, salle, scores) {
   function carte(t) {
     let p = "", b = "", ph = "";
     if (t.phase === "inscriptions") {
-      ph = "Inscriptions ouvertes"; p = (t.invite === 1 ? "<b>Vous êtes invité à ce tournoi.</b> " : "") + (t.poule ? "Vous êtes en <b>poule " + t.poule.n + "</b> avec " + t.poule.avec.map(i => h(Ar.nom(i))).join(", ") + ". " : "") + "Des poules à partir du " + jour(t.d) + ", puis une élimination directe. Trois essais par épreuve, quand vous voulez. " + (t.ferme ? "Les inscriptions sont closes : " + s(t.n, "volontaire") + "." : "Inscriptions jusqu'au " + jour(t.clot) + " au soir, pour les volontaires.");
+      ph = "Inscriptions ouvertes"; p = (t.invite === 1 ? "<b>Vous êtes invité à ce tournoi.</b> " : "") + (t.poule ? "Vous êtes en <b>poule " + t.poule.n + "</b> avec " + t.poule.avec.map(i => h(Ar.nom(i))).join(", ") + ". " : "") + "Des poules à partir du " + jour(t.d) + ", puis une élimination directe. Trois essais par épreuve, quand vous voulez. " + (t.ferme ? "Les inscriptions sont closes : " + s(t.n, "volontaire") + "." : Ar.actif() ? "Inscriptions jusqu'au " + jour(t.clot) + " au soir, pour les volontaires." : t.n ? "Déjà " + s(t.n, "inscrit") + "." : "Soyez la première inscription.");
       b = !moi() ? '<a class="tn-j" href="#pharmacomeeple">Me connecter pour m\'inscrire</a>' : t.moi ? '<span class="tn-in">Vous participez au tournoi</span>' + bt("desister", t.id, "Me retirer", "tn-c") : t.ferme ? "" : bt("inscrire", t.id, "Je m'inscris") + (t.invite === 1 ? bt("decliner", t.id, "Pas cette fois", "tn-c") : "");
     } else if (t.phase === "poules") { ph = "Phase de poules"; p = t.moi ? "Jouez " + (t.bornes.length > 1 ? "les " + t.bornes.length + " bornes" : "la borne") + " jusqu'au " + jour(t.finP) + " au soir." : "Poules jusqu'au " + jour(t.finP) + "."; }
     else if (t.phase === "tour") {
@@ -46,7 +46,7 @@ window.PharmacoTournois = function (tete, salle, scores) {
       else p = d ? "Vous êtes exempt de ce tour : rendez-vous au suivant." : (t.moi ? "Votre parcours s'arrête là. " : "") + "Tour en cours jusqu'au " + jour(T.au) + ".";
     } else if (t.phase === "fini") { ph = "Terminé"; p = "<b>" + h(Ar.nom(t.podium[0][0])) + "</b> remporte le tournoi devant " + h(Ar.nom(t.podium[1][0])) + "."; }
     else { ph = "Annulé"; p = "Il fallait au moins quatre joueurs."; }
-    return '<article><p class="tn-p">' + ph + "</p><h3>" + h(t.nom) + "</h3><p>" + p + "</p>" + visages(t) + (t.jouer && t.jouer.length ? "<ul>" + t.jouer.map(e => epreuve(t, e)).join("") + "</ul>" : "") + '<div class="tn-b">' + b + (t.poules || t.phase === "inscriptions" ? bt("voir", t.id, t.phase === "inscriptions" ? "Inscrits et règlement" : t.tours ? "Le tableau" : "Les poules", "tn-c") : "") + '</div><p class="tn-m" role="status"></p></article>';
+    return '<article><p class="tn-p">' + ph + "</p><h3>" + h(t.nom) + "</h3><p>" + p + "</p>" + visages(t) + (t.jouer && t.jouer.length ? "<ul>" + t.jouer.map(e => epreuve(t, e)).join("") + "</ul>" : "") + '<div class="tn-b">' + b + (t.poules || t.phase === "inscriptions" ? bt("voir", t.id, t.phase === "inscriptions" ? Ar.actif() ? "Inscrits et règlement" : "Le règlement" : t.tours ? "Le tableau" : "Les poules", "tn-c") : "") + '</div><p class="tn-m" role="status"></p></article>';
   }
   function dessiner() {
     const C = enCours(), F = finis(), M = C.concat(C.length ? [] : F.slice(0, 1)), R = F.filter(t => !M.includes(t) && t.phase === "fini"); boite.hidden = !M.length; if (!M.length) { boite.innerHTML = ""; return; }
@@ -57,6 +57,7 @@ window.PharmacoTournois = function (tete, salle, scores) {
 
   // Les volontaires, ou le duel du moment, en meeples.
   function visages(t) {
+    if (!Ar.actif()) return "";
     const d = duelDe(t); if (d) return '<div class="tn-vs">' + [d.moi, d.moi === "a" ? "b" : "a"].map(c => "<span>" + Ar.meeple(d[c]) + "<b>" + h(Ar.nom(d[c])) + "</b></span>").join("<i>vs</i>") + "</div>";
     return t.phase === "inscriptions" && t.inscrits && t.inscrits.length ? '<div class="tn-vi" aria-hidden="true">' + t.inscrits.slice(0, 12).map(Ar.meeple).join("") + (t.inscrits.length > 12 ? "<b>+" + (t.inscrits.length - 12) + "</b>" : "") + "</div>" : "";
   }
@@ -66,9 +67,21 @@ window.PharmacoTournois = function (tete, salle, scores) {
   /* ---------- Poules et tableau ---------- */
   function fenetre(t) {
     const REG = '<details' + (t.phase === "inscriptions" ? " open" : "") + '><summary>Le règlement</summary><ul class="tn-r"><li>Trois essais par épreuve, le meilleur compte. Un essai lancé compte, même interrompu.</li><li>Même borne, même niveau, même parcours pour tous. L\'entraînement sur la borne est libre.</li><li>Poules (' + t.bornes.map(n => h(jeu(n).t)).join(", ") + ", niveau " + t.nb + ") : une victoire par adversaire battu sur chaque borne. À égalité, le total des scores départage.</li><li>Élimination, niveau " + t.nf + " : le meilleur score passe. À égalité, le deuxième essai, puis le troisième, puis la meilleure place en poule.</li><li>Qui ne joue pas laisse passer l'autre.</li>" + (t.pf ? "<li>Petite finale : les deux perdants des demi-finales se disputent la troisième place, aux dates et sur la borne de la finale.</li>" : "") + "</ul></details>";
+    if (!Ar.actif()) return avant(t, REG);
     D.setAttribute("aria-label", t.nom); D.classList.toggle("gr", t.phase !== "inscriptions"); const y = D.open && vu === t.id && D.querySelector(".tn-co") ? D.querySelector(".tn-co").scrollTop : 0;
     D.innerHTML = '<div class="arc-lh"><h3>' + h(t.nom) + '</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><div class="tn-co">' + (t.phase === "inscriptions" ? volontaires(t) : t.poules && Ar.html ? Ar.html(t) : "") + REG + "</div>";
     D.querySelector(".arc-vv").onclick = () => D.close(); vu = t.id; if (!D.open) D.showModal(); Ar.poser(D); D.querySelector(".tn-co").scrollTop = y;
+  }
+  // Premier affichage, en initiales, jusqu'au 25 janvier (date tenue par le serveur) : à retirer ensuite.
+  function avant(t, REG) {
+    const dem = v => String(v).replace(".5", "½").replace(/^0½/, "½");
+    const P = (t.poules || []).map((p, i) => '<section class="tn-po"><h4>Poule ' + (i + 1) + "</h4><table><thead><tr><th></th><th>Joueur</th><th>Victoires</th><th>Total</th></tr></thead><tbody>" + p.l.map((x, k) => '<tr class="' + (k < p.q ? "q" : "") + (x[4] ? " moi" : "") + '"><td>' + (k + 1) + "</td><td>" + h(x[0]) + (x[4] ? '<span class="sr"> (vous)</span>' : "") + "</td><td>" + dem(x[1]) + "</td><td>" + fr(x[2]) + "</td></tr>").join("") + "</tbody></table></section>").join("");
+    const camp = (d, c, clos) => { const i = d[c], v = d[c === "a" ? "x" : "y"], a = d[c === "a" ? "ja" : "jb"]; return '<div class="' + (d.g === c ? "g" : d.g ? "p" : "") + (d.moi === c ? " moi" : "") + '"><b>' + (i ? h(i) : "exempt") + "</b><span>" + (!i ? "" : v !== null ? fr(v) : !d.b ? "" : clos ? "absent" : a ? "a joué" : "à jouer") + "</span></div>"; };
+    const T = (t.tours || []).map(r => '<section><h4>' + r.nom + "<small>" + h(jeu(r.borne).t) + "<br>jusqu'au " + jour(r.au) + "</small></h4><div>" + r.m.map(d => '<div class="tn-ce"><div class="tn-du">' + camp(d, "a", r.clos) + camp(d, "b", r.clos) + "</div></div>").join("") + (r.pf ? '<div class="tn-pf"><h4>Petite finale</h4><div class="tn-du">' + camp(r.pf, "a", r.clos) + camp(r.pf, "b", r.clos) + "</div></div>" : "") + "</div></section>").join("");
+    const pod = t.podium ? '<ol class="tn-pd"><li><b>' + h(t.podium[0][0]) + "</b>Vainqueur</li><li><b>" + h(t.podium[1][0]) + "</b>Finaliste</li>" + (t.podium[2].length ? "<li><b>" + t.podium[2].map(h).join(", ") + "</b>" + (t.podium[3] ? "Troisième" : "Demi-finalistes") + "</li>" : "") + "</ol>" : "";
+    D.setAttribute("aria-label", t.nom); D.innerHTML = '<div class="arc-lh"><h3>' + h(t.nom) + '</h3><button type="button" class="arc-vv" aria-label="Fermer">✕</button></div><div class="tn-co">' + pod + (T ? '<div class="tn-ta" tabindex="0" role="group" aria-label="Tableau de l\'élimination directe">' + T + "</div>" : "") + (P ? '<div class="tn-pos">' + P + '</div><p class="tn-n">Lignes dorées : places qualificatives.</p>' : t.inscrits && t.inscrits.length ? "<p>Inscrits : " + t.inscrits.map(h).join(", ") + ".</p>" : "") + REG + "</div>";
+    D.querySelector(".arc-vv").onclick = () => D.close(); vu = t.id; if (!D.open) D.showModal();
+    const ta = D.querySelector(".tn-ta"); if (ta && t.phase === "tour") ta.scrollLeft = ta.children[t.t].offsetLeft - 12;
   }
   D.addEventListener("click", e => { if (e.target === D) D.close(); });
 

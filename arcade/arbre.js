@@ -5,13 +5,13 @@
    PharmacoArbre : nom(ini), meeple(ini), html(t, { clair }), plan(f, tailles), poser(el) à appeler après chaque écriture dans la page. */
 window.PharmacoArbre = (() => {
   "use strict";
-  let G = {}; const D = new Map(), VUS = new WeakMap();
+  let G = {}, actif = false; const D = new Map(), VUS = new WeakMap();
   const h = x => String(x).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), fr = n => Number(n).toLocaleString("fr-FR"), plus = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10), dem = n => (n % 1 ? (n > 1 ? Math.floor(n) : "") + "½" : String(n));
   const jeu = n => (window.PharmacoArcadeTous || window.PharmacoArcadeJeux || []).find(g => g.n === n) || { n, t: n };
   const dt = (d, m) => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", ...(m ? { month: "short" } : {}), timeZone: "UTC" }).replace(/^1(?= |$)/, "1er"), periode = (a, b) => dt(a, a.slice(0, 7) !== b.slice(0, 7)) + " au " + dt(b, 1);
   const ETAPES = ["Finale", "Demi-finales", "Quarts", "Huitièmes"], COUL = ["#F2BC38", "#F2A0C8", "#8FD3F0", "#F58A4B", "#A9DDB0", "#C9B3FF", "#F7E08A", "#F4C2A5"];
   const nom = i => (i === "???" ? "Anonyme" : G[i] ? G[i][0] : i);
-  const meeple = i => '<span class="tb-av" data-av="' + h(i || "") + '">' + (i && D.get(i) || jeton(i)) + "</span>";
+  const meeple = i => !actif ? "" : '<span class="tb-av" data-av="' + h(i || "") + '">' + (i && D.get(i) || jeton(i)) + "</span>";
   // Place vide : un jeton en pointillés ; joueur sans meeple connu : une silhouette.
   const jeton = i => '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="' + (i ? "#FFFBF2" : "#CDBDF2") + '" stroke="#26076D" stroke-width="5"' + (i ? "" : ' stroke-dasharray="13 9"') + '/>' + (i ? '<path d="M60 26a14 14 0 0 1 9 25c12 3 26 10 26 17 0 6-9 6-22 3 2 9 11 19 11 25H66l-6-12-6 12H36c0-6 9-16 11-25-13 3-22 3-22-3 0-7 14-14 26-17a14 14 0 0 1 9-25z" fill="#B9A6F0" stroke="#26076D" stroke-width="5" stroke-linejoin="round"/>' : '<text x="60" y="79" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="54" fill="#26076D">?</text>') + "</svg>";
   const COUPE = '<svg viewBox="0 0 120 128" aria-hidden="true"><defs><linearGradient id="tbOr"><stop offset="0" stop-color="#B8750F"/><stop offset=".3" stop-color="#FFE58A"/><stop offset=".5" stop-color="#FFF6CF"/><stop offset=".72" stop-color="#F2BC38"/><stop offset="1" stop-color="#9A5A08"/></linearGradient></defs><g stroke="#26076D" stroke-width="5" stroke-linejoin="round"><path d="M30 22H10c0 26 10 38 28 41M90 22h20c0 26-10 38-28 41" fill="none" stroke-width="13"/><path d="M30 22H10c0 26 10 38 28 41M90 22h20c0 26-10 38-28 41" fill="none" stroke="#F2BC38"/><path d="M26 10h68v28c0 26-14 41-34 41S26 64 26 38z" fill="url(#tbOr)"/><path d="M53 78h14l3 20H50z" fill="url(#tbOr)"/><path d="M34 98h52v24H34z" fill="#5A33C4"/></g><path d="M60 24c-3 7-10 12-10 20a10 10 0 0 0 20 0c0-8-7-13-10-20z" fill="#EC7739" stroke="#26076D" stroke-width="4"/></svg>';
@@ -98,6 +98,7 @@ window.PharmacoArbre = (() => {
     F.innerHTML = "<h3>" + (k === "pf" ? "Petite finale" : ETAPES[r.rang]) + '</h3><div class="tb-du">' + camp(d, "a", r.clos) + (seul(d) ? '<p>Sans adversaire à ce tour : la place au suivant est acquise.</p>' : camp(d, "b", r.clos)) + '</div><div class="tb-bn"><img src="arcade/ecrans/' + g.n + '.webp" alt="" width="58" height="63"><p><b>' + h(g.t) + "</b><br>" + (t.nf ? "Niveau " + t.nf + ", trois essais<br>" : "") + periode(r.du, r.au) + "</p></div>" + (d.ja !== undefined && !r.clos && d.b ? "<p>Les scores se découvrent à la fin du tour.</p>" : "") + '<button type="button">Fermer</button>';
     document.body.append(F); F.onclick = e => { e.stopPropagation(); if (e.target === F || e.target.closest("button")) F.close(); }; F.onclose = () => F.remove(); remplir(F); F.showModal();
   }
-  const recevoir = g => { if (!g) return; for (const i in g) if (!G[i] || JSON.stringify(G[i][1]) !== JSON.stringify(g[i][1])) D.delete(i); G = { ...g }; };
-  recevoir(window.PharmacoGens); return { nom, meeple, html, plan, poser, recevoir, connu: i => Boolean(G[i]) };
+  const recevoir = g => { if (!g) return; actif = true; // le serveur n'envoie gens qu'à partir du 25 janvier : avant, ni meeple ni dessin
+    for (const i in g) if (!G[i] || JSON.stringify(G[i][1]) !== JSON.stringify(g[i][1])) D.delete(i); G = { ...g }; };
+  recevoir(window.PharmacoGens); return { nom, meeple, html, plan, poser, recevoir, actif: () => actif };
 })();
