@@ -593,6 +593,8 @@
   };
   /* --- La caméra --- */
   // Elle tient toujours les deux corps entiers à l'écran : on mesure leur boîte, on recule si elle déborde, et les pieds restent posés sur la même ligne.
+  // RECUL : part de la taille pleine en garde (recul demandé par le pharmacien, 2 janvier : voir plus large le tatami et le fond) ; PRES : en mouvement, un peu plus près ; LIGNE : les pieds remontent d'autant, pour laisser du tapis devant eux.
+  const RECUL = 0.72, PRES = 0.78, LIGNE = 20;
   const CADRE = { g: 10, d: 350, h: HAUT + 8, b: PAVE - 30 }, RAYONS = [["T", 1.3, "rt"], ["C", 1, "rc"], ["P", 1.05, "rb"]];
   function boite2(q, L) { // boîte des corps à l'écran, têtes et pieds compris
     let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const vu = (p, r) => { const z = proj(q, p), l = r * z[3]; a = Math.min(a, z[0] - l); c = Math.max(c, z[0] + l); b = Math.min(b, z[1] - l); d = Math.max(d, z[1] + l); };
@@ -600,14 +602,14 @@
   }
   const cam0 = (cx, z) => ({ X: 180, Y: SOLY, cx: cx || 0, cz: 0, z: z || 1 });
   // Le plan qui contient tout : corps, ou suite de corps. zm : zoom au plus près.
-  function cadrer(L, zm) { const q = cam0(0, 1), b = boite2(q, L), l = (b[2] - b[0]) / ECH, h = SOLY - b[1], z = Math.min(zm || 1, (CADRE.d - CADRE.g - 8) / ECH / l, (SOLY - CADRE.h - 6) / h); return cam0(borne(((b[0] + b[2]) / 2 - 180) / ECH, -1.3, 1.3), z); }
+  function cadrer(L, zm, ligne) { const q = cam0(0, 1), b = boite2(q, L), l = (b[2] - b[0]) / ECH, h = SOLY - b[1], z = Math.min(zm || 1, (CADRE.d - CADRE.g - 8) / ECH / l, (SOLY - (ligne || 0) - CADRE.h - 6) / h); return cam0(borne(((b[0] + b[2]) / 2 - 180) / ECH, -1.3, 1.3), z); }
   // En garde : presque fixe, l'anneau d'équilibre toujours entier à droite, et les têtes sous les mots du haut.
-  const enPlace = L => { const q = cadrer(L, 1.34), h = (SOLY - boite2(q, L)[1]) / q.z; q.z = Math.min(q.z, (SOLY - HAUT - 57) / h); q.cx = borne(q.cx, -0.06, 0.12); return q; };
+  const enPlace = L => { const q = cadrer(L, 1.34), h = (SOLY - boite2(q, L)[1]) / q.z; q.z = Math.min(q.z, (SOLY - HAUT - 57) / h); q.z *= RECUL; q.Y = SOLY - LIGNE; q.cx = borne(q.cx, -0.06, 0.12); return q; };
   // Un corps couché devant nous passerait sous la bande du bas : toute la scène remonte d'autant.
-  const remonter = (q, L) => { q.Y = SOLY; q.Y = SOLY - borne(boite2(q, L)[3] - 404, 0, 90); return q; };
+  const remonter = (q, L) => { q.Y = SOLY - LIGNE; q.Y -= borne(boite2(q, L)[3] - 404, 0, 90); return q; };
   // Le plan d'un vol, préparé dès le départ : à chaque instant, le cadre qui contient ce qui vient ; il recule donc avant le sommet, puis se resserre à l'impact.
   const ETAPES = [0, 0.14, 0.24, 0.34, 0.44, 0.54, 0.64, 0.74, 1];
-  function planVol(v) { const P2 = ETAPES.map(k => { const R = duo(Object.assign({}, v, { e: Object.assign({}, v.e, { t: k * v.e.d }) })); return [R.J, R.A]; }); return ETAPES.map((_, i) => { const L = P2[i].concat(P2[Math.min(i + 1, P2.length - 1)], i < 6 ? P2[Math.min(i + 2, P2.length - 1)] : []); return remonter(cadrer(L, i > 5 ? 1.1 : 1.04), L); }); }
+  function planVol(v) { const P2 = ETAPES.map(k => { const R = duo(Object.assign({}, v, { e: Object.assign({}, v.e, { t: k * v.e.d }) })); return [R.J, R.A]; }); return ETAPES.map((_, i) => { const L = P2[i].concat(P2[Math.min(i + 1, P2.length - 1)], i < 6 ? P2[Math.min(i + 2, P2.length - 1)] : []); return remonter(cadrer(L, i > 5 ? PRES * 1.06 : PRES, LIGNE), L); }); }
   const suitVol = (P2, k) => { let i = 0; while (i < ETAPES.length - 2 && k > ETAPES[i + 1]) i++; const u = dedans(k, ETAPES[i], ETAPES[i + 1]), a = P2[i], b = P2[i + 1]; const q = cam0(mel(a.cx, b.cx, u), mel(a.z, b.z, u)); q.Y = mel(a.Y, b.Y, u); return q; };
   // Dernière sécurité, à chaque image : si un corps touche le bord, le cadre glisse puis recule aussitôt.
   function garantir(q, L) { for (let i = 0; i < 4; i++) { const b = boite2(q, L); let ok = true; if (b[2] - b[0] > CADRE.d - CADRE.g || b[1] < CADRE.h) { q.z *= Math.min((CADRE.d - CADRE.g) / Math.max(1, b[2] - b[0]), (q.Y - CADRE.h) / Math.max(1, q.Y - b[1]), 0.995); ok = false; } else if (b[0] < CADRE.g) { q.cx -= (CADRE.g - b[0] + 0.5) / ECH / q.z; ok = false; } else if (b[2] > CADRE.d) { q.cx += (b[2] - CADRE.d + 0.5) / ECH / q.z; ok = false; } if (b[3] > 418) { q.Y -= b[3] - 418; ok = false; } if (ok) break; } return q; }
@@ -838,7 +840,7 @@
       const R = duo(v), chute = e.etat === "chute", pose = e.etat === "debout" || e.etat === "attaque" || e.etat === "garde", Q = s.a, etape2 = e.etat + [s.rep, s.i, Q.k, Q.essai, Q.flip, Q.etat, v.pare, clos > 0].join();
       // Chaque changement part de la pose affichée et rejoint la suivante en douceur (un départ sans à-coup, dès la première image) ; un léger filtre efface le reste.
       if (etape2 !== cle2) { cle2 = etape2; if (J) fondu = { J, A, t: tv, d: { chute: 0.16, releve: 0.12, sol: 0.3, tenu: 0.2, pose: 0.5, change: 0.5, final: 0.6, attaque: 0.24 }[e.etat] || 0.18 }; } const u2 = fondu ? (tv - fondu.t + Math.min(dt, 0.02)) / fondu.d : 1, k = 1 - Math.exp(-(chute ? 46 : 32) * dt), vers = (X, Y, Z) => entrePoses(X, u2 < 1 && Y && Y.M === Z.M ? entrePoses(Y, Z, doux(u2)) : Z, k); J = planter(vers(J, fondu && fondu.J, R.J), R.J, pieds[0], dt, pose, J); A = planter(vers(A, fondu && fondu.A, R.A), R.A, pieds[1], dt, pose, A); if (opt.corps) opt.corps(J, A, e, s);
-      const fixes = pose || e.etat === "releve", but = calme ? cam0(0.04, 0.95) : chute && vol ? suitVol(vol, borne(e.t / e.d, 0, 1)) : fixes ? enPlace([R.J, R.A]) : remonter(cadrer([R.J, R.A], 1.05), [R.J, R.A]), vc = calme ? 2 : chute ? 9 : 5; cam.cx = li(cam.cx, but.cx, vc); cam.z = li(cam.z, but.z, vc); cam.X = 180; cam.Y = li(cam.Y, calme ? SOLY - 14 : but.Y, vc); garantir(cam, [J, A]); if (opt.oeil) opt.oeil(boite2(cam, [J, A]), e.etat, cam.z);
+      const fixes = pose || e.etat === "releve", but = calme ? cam0(0.04, RECUL) : chute && vol ? suitVol(vol, borne(e.t / e.d, 0, 1)) : fixes ? enPlace([R.J, R.A]) : remonter(cadrer([R.J, R.A], PRES, LIGNE), [R.J, R.A]), vc = calme ? 2 : chute ? 9 : 5; cam.cx = li(cam.cx, but.cx, vc); cam.z = li(cam.z, but.z, vc); cam.X = 180; cam.Y = li(cam.Y, calme ? SOLY - LIGNE : but.Y, vc); garantir(cam, [J, A]); if (opt.oeil) opt.oeil(boite2(cam, [J, A]), e.etat, cam.z);
       secousse = Math.max(0, secousse - dt * 5.5); const q = Object.assign({}, cam, { X: 180 + Math.sin(tv * 61) * 4 * secousse, Y: cam.Y + Math.cos(tv * 53) * 4 * secousse }); fete = Math.max(0, fete - dt); if (L.lieu === "lampe") lum = li(lum, clos || tv < 1.1 || !depart || s.a.etat === "repos" ? 1 : fete > 0.2 ? 0.45 : 0, 3);
       ctx.save(); ctx.beginPath(); ctx.rect(0, HAUT - 2, W, PAVE - HAUT + 6); ctx.clip(); if (cam.z < 0.75) { ctx.fillStyle = "#2A0E6E"; ctx.fillRect(0, HAUT - 2, W, PAVE); } scene(ctx, C, v, { calme, leger: leger && finesse2 < 0.6 ? 2 : leger, q, J, A, fete, lum });
       for (const o of ondes) { const u = o.t / o.d, f = Math.sqrt(u); ctx.globalAlpha = 1 - u; ctx.strokeStyle = N; ctx.lineWidth = 8 * (1 - u) + 2; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r * f, o.r * 0.24 * f, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = o.c; ctx.lineWidth = 5 * (1 - u) + 1; ctx.stroke(); } ctx.globalAlpha = 1; ctx.restore();
