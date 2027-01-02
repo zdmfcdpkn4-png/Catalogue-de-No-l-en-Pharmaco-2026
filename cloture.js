@@ -33,7 +33,7 @@
 .clo{position:fixed;inset:0;z-index:2147482000;overflow:hidden;background:#0D0232;color:#FFF6DC;font:600 16px/1.4 "Bricolage Grotesque",system-ui,sans-serif;overscroll-behavior:contain;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 html.clo-on,html.clo-on body{overflow:hidden!important}
 .clo [hidden]{display:none!important}
-.clo-z{position:absolute;inset:0}
+.clo-z{position:absolute;inset:0;z-index:0;isolation:isolate}
 .clo button{font:800 1rem/1.1 "Bricolage Grotesque",system-ui,sans-serif;color:#26076D;cursor:pointer}.clo button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .clo-r{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px}
 .clo-r>i{position:absolute;top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#4A1FB0 0,#7A3BE8 3.2%,#5A26C8 6%,#35138F 9%);box-shadow:inset 0 -60px 90px rgba(8,0,31,.55),inset 0 60px 70px rgba(8,0,31,.4);transition:transform 1.5s cubic-bezier(.6,0,.3,1)}.clo-r>i:first-child{left:0}.clo-r>i:nth-child(2){right:0}

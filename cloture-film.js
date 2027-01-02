@@ -99,7 +99,7 @@
 
   /* ---------- Habillage ---------- */
   const CSS = `@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url(${BASE}fonts/lilita-one-latin-400-normal.woff2) format("woff2")}
-.cf{position:absolute;inset:0;overflow:hidden;color:#FFF6DC;font:600 16px/1.35 "Bricolage Grotesque",system-ui,sans-serif;background:radial-gradient(90% 70% at 50% 8%,#5A2BC8 0,#35138F 38%,#1B0758 68%,#0D0232 100%)}
+.cf{position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;color:#FFF6DC;font:600 16px/1.35 "Bricolage Grotesque",system-ui,sans-serif;background:radial-gradient(90% 70% at 50% 8%,#5A2BC8 0,#35138F 38%,#1B0758 68%,#0D0232 100%)}
 .cf>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cf-v{z-index:5;position:absolute;inset:0;background:#0D0232;pointer-events:none;opacity:0}
 .cf-bn{position:absolute;left:0;right:0;height:7.5%;background:#05010F;pointer-events:none;will-change:transform}.cf-bn.b{bottom:0}.cf-bn:not(.b){top:0}.cf.haut .cf-bn{height:5%}
