@@ -1175,6 +1175,8 @@ async function handler(req, res) {
     // Séance de blind test (demande du pharmacien, 25 décembre, tablette restée muette) : `seance` (1 à 4) à la place de `n`
     // efface la partie de cette séance ; le joueur en retire une série neuve à son prochain lancement. Rendu : le nombre
     // d'airs lancés, scellés et justes, jamais un titre.
+    // Une seule tentative (demande du pharmacien, 2 janvier, partie interrompue) : `tentative` (rang à partir de 1) avec `n`
+    // retire cette tentative d'une porte à un seul jeu, sans toucher aux autres ni aux essais libres ; rien sur une porte double.
     if (admin && b.reinitialiser && typeof b.reinitialiser === 'object') {
       const o = b.reinitialiser, nom = norm(String(o.joueur || '').trim().replace(/’/g, "'")), n = o.n;
       const XB = o.seance !== undefined ? blindDe(B) : null, SB = XB && Number.isInteger(o.seance) ? seancesBlind(XB)[o.seance - 1] : null;
@@ -1194,6 +1196,12 @@ async function handler(req, res) {
         const j = joueurs[cles[0]], L = Object.keys(j.l2 || {}).filter(k => k === String(n) || k.startsWith(n + '-'));
         const avant = { r: j.r[n] || null, libres: Object.fromEntries(L.map(k => [k, j.l2[k]])), lancees: Object.keys(j.r) };
         if (o.essai) return { fin: () => ({ ok: true, reinitialise: false, avant }) };
+        if (o.tentative !== undefined) { // une seule tentative rendue : porte à un jeu, rang à partir de 1 ; le reste de la porte ne bouge pas
+          const E = j.r[n] && Array.isArray(j.r[n].e) ? j.r[n].e : null, i = o.tentative;
+          if (!E || !Number.isInteger(i) || i < 1 || i > E.length) return { fin: () => ({ ok: true, reinitialise: false, avant }) };
+          E.splice(i - 1, 1);
+          return { ok: () => ({ ok: true, reinitialise: true, tentative: i, avant }) };
+        }
         delete j.r[n];
         for (const k of L) delete j.l2[k];
         if (j.ce) delete j.ce[n];

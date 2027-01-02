@@ -51,6 +51,16 @@ async function jouer(code, prenom, porte, brut) {
   check('sans `groupe`, la fiche du groupe n\'est pas trouvée', r.j.reinitialise === false && r.j.trouves === 0, r);
   r = await post({ code: A, reinitialiser: { joueur: 'Tess', n: 1, groupe: true, essai: true } });
   check('essai : lecture seule, trois tentatives et un essai libre rendus', r.j.reinitialise === false && r.j.avant.r.e.length === 3 && r.j.avant.libres['1'] === 1 && fichier('enigme-restreint.json').tessa.r[1].e.length === 3, r);
+  // Une seule tentative rendue (2 janvier) : la deuxième est retirée, les deux autres et l'essai libre restent.
+  { const av = JSON.stringify(fichier('enigme-restreint.json').tessa.r[1].e);
+    r = await post({ code: A, reinitialiser: { joueur: 'Tess', n: 1, groupe: true, tentative: 7 } });
+    check('tentative hors rang : rien ne change', r.j.reinitialise === false && JSON.stringify(fichier('enigme-restreint.json').tessa.r[1].e) === av, r);
+    r = await post({ code: A, reinitialiser: { joueur: 'Tess', n: 1, groupe: true, tentative: 2 } });
+    const E0 = JSON.parse(av), E1 = fichier('enigme-restreint.json').tessa.r[1].e;
+    check('tentative 2 retirée : les deux autres intactes, essai libre gardé', r.j.reinitialise === true && r.j.tentative === 2 && E1.length === 2 && JSON.stringify(E1) === JSON.stringify([E0[0], E0[2]]) && fichier('enigme-restreint.json').tessa.l2['1'] === 1, r);
+    r = await post({ code: R, prenom: 'Tessa', n: 1, action: 'ouvrir' });
+    check('une tentative classée est de nouveau acceptée', r.s === 200, r);
+    const f2 = fichier('enigme-restreint.json'); check('la partie relancée compte pour la troisième', f2.tessa.r[1].e.length === 3, f2.tessa.r[1].e.length); }
   r = await post({ code: A, reinitialiser: { joueur: 'Tess', n: 1, groupe: true } });
   const T = fichier('enigme-restreint.json').tessa;
   check('remise à zéro par le nom de liste : partie et essais libres effacés', r.j.reinitialise === true && r.j.avant.r.e.length === 3 && !T.r[1] && !(T.l2 || {})['1'], [r, T]);
