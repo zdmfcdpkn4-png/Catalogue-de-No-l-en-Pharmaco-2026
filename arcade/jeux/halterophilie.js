@@ -348,7 +348,7 @@
     };
   }
   /* --- L'athlète : un squelette en mètres, posé par la phase de la levée, puis relié par des membres pleins --- */
-  const TRONC = 0.5, CUISSE = 0.44, TIBIA = 0.425, BRAS = 0.31;
+  const TRONC = 0.5, CUISSE = 0.44, TIBIA = 0.425, BRAS = 0.31, OUVRE = 0.3;
   // Quelques poses de profil : hanche (hauteur, recul), inclinaison du buste, écart des pieds, pied avant et arrière, talons.
   const KP = { depart: { hy: 0.5, hz: -0.3, a: 0.82, pied: 0.17, za: -0.04, zr: -0.04, talon: 0 }, genou: { hy: 0.72, hz: -0.27, a: 0.86, pied: 0.17, za: -0.04, zr: -0.04, talon: 0 }, hanche: { hy: 0.85, hz: -0.07, a: 0.26, pied: 0.17, za: -0.04, zr: -0.04, talon: 0.02 }, tendu: { hy: 0.99, hz: 0.02, a: -0.13, pied: 0.17, za: -0.04, zr: -0.04, talon: 0.09 },
     fond: { hy: 0.36, hz: -0.17, a: 0.3, pied: 0.29, za: -0.02, zr: -0.02, talon: 0 }, debout: { hy: 0.93, hz: -0.01, a: 0.02, pied: 0.2, za: -0.02, zr: -0.02, talon: 0 }, flechi: { hy: 0.78, hz: -0.05, a: 0.04, pied: 0.19, za: -0.02, zr: -0.02, talon: 0 }, fente: { hy: 0.76, hz: -0.02, a: 0, pied: 0.15, za: 0.4, zr: -0.42, talon: 0 }, repos: { hy: 0.94, hz: -0.08, a: 0.03, pied: 0.17, za: -0.1, zr: -0.1, talon: 0 }, recule: { hy: 0.93, hz: -0.42, a: 0.05, pied: 0.19, za: -0.44, zr: -0.4, talon: 0 } };
@@ -386,13 +386,15 @@
       const penche = l && !F.lache && (p === "releve" || p === "fixe"); F.regard += ((penche ? borne(-F.px * 1.8, -1, 1) : 0) - F.regard) * Math.min(1, 9 * dt); F.tangue = penche && !F.calme ? borne(l.agite * 1.3, 0, 1) * Math.sin(tv * 13) : 0; F.bt = penche && !F.calme && Math.abs(F.px) > 0.2 ? 0.022 * Math.abs(F.px) * Math.sin(tv * 52) : 0;
       F.trem = !F.calme && charge && (mine === "effort") && p !== "vol" ? r * (0.004 + 0.007 * Math.abs(F.px) + (l && p === "pousse" ? 0.008 * (1 - l.souffle) : 0) + (p === "tire" ? 0.009 * borne((l.y - 0.32) / (l.m.yz - 0.32), 0, 1) : 0)) * Math.sin(tv * 61) : 0;
     };
-    // Les points du corps, en mètres. Les genoux s'ouvrent dans le plan de l'image (cam) : pointés vers nous, cuisses et tibias sembleraient s'étirer en se relevant.
+    // Les points du corps, en mètres. Les genoux s'ouvrent dans le plan de l'image (cam), à peine vers nous : pointés vers nous, cuisses et tibias sembleraient s'étirer en se relevant.
+    // À la fente, le pied avant est celui que la caméra écarte de l'autre : les jambes ne se croisent pas à l'image.
     F.points = cam => {
       const p = F.p, pen = y => F.px * 0.13 * y + F.trem, co = Math.cos(p.a), si = Math.sin(p.a), J = {}; J.h = [pen(p.hy) * 0.6, p.hy, p.hz]; J.e = [pen(p.hy + TRONC), p.hy + TRONC * co, p.hz + TRONC * si]; J.t = [J.e[0] + F.px * 0.03, J.e[1] + 0.245 * Math.cos(p.a * 0.45), J.e[2] + 0.245 * Math.sin(p.a * 0.45) + 0.03];
       const th = F.px * 0.11 + F.tangue * 0.055; J.th = th; J.barre = x => { const X = F.lache ? 0 : pen(F.by) * 1.15; return [X + x * Math.cos(th), F.by + x * Math.sin(th) + F.fl * (0.22 - x * x * 0.62), F.bz]; };
+      const ci = cam ? cam.co : 1, si2 = cam ? cam.si : 0, av = si2 < 0 ? "d" : "g";
       for (const [s, k] of [[-1, "g"], [1, "d"]]) {
-        J["h" + k] = [J.h[0] + s * 0.105, J.h[1], J.h[2]]; J["e" + k] = [J.e[0] + s * 0.205, J.e[1] - 0.02 + s * F.px * 0.03, J.e[2]]; J["c" + k] = [s * p.pied, 0.075 + p.talon, k === "g" ? p.za : p.zr]; if (k === "d" && p.za - p.zr > 0.3) J["c" + k][1] += 0.05; J["o" + k] = [s * (p.pied + 0.035), 0.03, J["c" + k][2] + 0.15];
-        J["g" + k] = plier3(J["h" + k], J["c" + k], CUISSE, TIBIA, [s * 1.8, 0.1, 1 - s * 1.6 * (cam ? cam.si : 0)]);
+        J["h" + k] = [J.h[0] + s * 0.105, J.h[1], J.h[2]]; J["e" + k] = [J.e[0] + s * 0.205, J.e[1] - 0.02 + s * F.px * 0.03, J.e[2]]; J["c" + k] = [s * p.pied, 0.075 + p.talon, k === av ? p.za : p.zr]; if (k !== av && p.za - p.zr > 0.3) J["c" + k][1] += 0.05; J["o" + k] = [s * (p.pied + 0.035), 0.03, J["c" + k][2] + 0.15];
+        J["g" + k] = plier3(J["h" + k], J["c" + k], CUISSE, TIBIA, [s * ci + OUVRE * si2, 0.05, OUVRE * ci - s * si2]);
         const lib = F.libre === "haut" ? [s * 0.46, J.e[1] + 0.52, J.e[2] + 0.06] : [s * 0.33, J.e[1] - 0.55, J.e[2] + 0.08 + 0.02 * s], b = J.barre(s * F.prise); let m = v3(lib, b, F.tient); const ep = J["e" + k], d = Math.hypot(m[0] - ep[0], m[1] - ep[1], m[2] - ep[2]); if (d > 2 * BRAS) m = v3(ep, m, 2 * BRAS / d); J["m" + k] = m;
         J["k" + k] = plier3(ep, m, BRAS, BRAS, F.tient > 0.5 ? F.mode === 1 ? [s * 0.2, -0.5, 1] : F.mode === 2 ? [s, -0.3, -0.4] : [s, 0.55, 0.1] : [s, -0.2, -0.5]); if (F.bt && s === Math.sign(F.px)) { J["k" + k][0] += F.bt; J["k" + k][1] += F.bt * 0.6; }
       } return J;

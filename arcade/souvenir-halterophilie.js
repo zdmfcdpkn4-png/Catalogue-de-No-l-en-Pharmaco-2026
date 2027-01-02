@@ -396,8 +396,8 @@
       function athlete(sx, sy, hx, hy, mains, mine) {
         ctx.fillStyle = "rgba(13,2,40,.2)"; ctx.beginPath(); ctx.ellipse(CX, SOL + 4, 52, 6, 0, 0, 6.3); ctx.fill();
         for (const k of [-1, 1]) {                                                                   // les jambes : cuisse, genou tourné vers l'extérieur, mollet
-          // Vu de face, un genou qui plie avance vers nous : la cuisse raccourcit à l'écran, le genou s'écarte un peu et reste à hauteur de tibia.
-          const ax = hx + k * 13, px = CX + k * pied, flex = borne(1 - (SOL - 5 - hy) / 118, 0, 1), g = [px + k * (1 + 25 * flex), SOL - 5 - lerp(61, 50, flex)], sp = SOL - saut;
+          // Cuisse et mollet gardent leur longueur : le genou qui plie s'ouvre vers l'extérieur.
+          const ax = hx + k * 13, px = CX + k * pied, flex = borne(1 - (SOL - 5 - hy) / 118, 0, 1), l1 = 58 * (1 - 0.1 * flex), l2 = 61 * (1 - 0.06 * flex), dx = px - ax, dy = SOL - 5 - hy, dd = Math.max(1, Math.hypot(dx, dy)), aa = borne((l1 * l1 - l2 * l2 + dd * dd) / (2 * dd), -l1, l1), hg = Math.sqrt(Math.max(0, l1 * l1 - aa * aa)), g = [ax + dx / dd * aa + k * dy / dd * hg, hy + dy / dd * aa - k * dx / dd * hg], sp = SOL - saut;
           membre([g, [px, sp - 5]], 9.5, PEAU);
           membre([[ax, hy], g], 9.5 + 3 * flex, PEAU);
           membre([[ax, hy], [lerp(ax, g[0], 0.6), lerp(hy, g[1], 0.6)]], 11.5 + 3 * flex, N);        // le cuissard
@@ -810,7 +810,7 @@
         else if (tient) sh = porte(s.y) + (ph === "prise" && !calme ? Math.sin(tv * 3.2) * 0.008 : 0);
         else { sh = lerp(shVu, 1.44, Math.min(1, 7 * dt)); prise = 0; libres = ph === "bon" ? "haut" : "bas"; }
         shVu = sh;
-        const hh = borne(sh - 0.52, 0.4, 0.99), penche = ph === "maintien" ? s.x : 0, tremble = !calme && (ph === "maintien" || ph === "geste" && (s.temps === "verrou" || s.temps === "fond")) ? Math.sin(tv * 47) * (0.4 + Math.abs(penche)) * relatifHalt(s) * 1.2 : 0;
+        const hh = id === "terre" ? borne(0.6 + (sh - 0.865) * 0.557, 0.55, 0.99) : borne(sh - 0.52, 0.4, 0.99), penche = ph === "maintien" ? s.x : 0, tremble = !calme && (ph === "maintien" || ph === "geste" && (s.temps === "verrou" || s.temps === "fond")) ? Math.sin(tv * 47) * (0.4 + Math.abs(penche)) * relatifHalt(s) * 1.2 : 0;
         const sx = CX + penche * 8 + tremble, sy = ye(sh), hx = CX + penche * 3, hy = ye(hh);
         const bx = CX + penche * 13 + tremble, by = ye(s.y), ba = penche * 0.1, ecart = id === "squat" ? 52 : id === "terre" ? 44 : 40;
         const mains = [-1, 1].map(k => {
