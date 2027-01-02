@@ -26,8 +26,8 @@
   const webgl = (() => { let v; return () => { if (v === undefined) try { const c = document.createElement("canvas"), g = c.getContext("webgl2"); v = Boolean(g); const x = g && g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } catch (e) { v = false; } return v; }; })();
   const ouvert = () => essai || (Date.now() >= OUVRE && Date.now() < FERME);
   const occupe = () => ["eg-plein", "bt-plein-on", "pl-cer-on", "pf-on"].some(c => HT.classList.contains(c)) || Boolean(q("#egTime,.eg-ill.jeu,.ct-plein,.bt-plein,.vk-fen:not([hidden])"));
-  // Pistes : celles du site. Calage dans poserSon ; la dernière finit sur l'accord final de la remise des prix (FIN_PRIX de palmares.js).
-  const PISTES = ["audio/noel-en-pharmaco.mp3", "audio/ambiance-enquete-3.mp3", "audio/remise-des-prix.mp3"], FIN_PRIX = 117, VOL = .5;
+  // Musique : extraits des morceaux du site, mis au même niveau sonore (audio/cloture-<id>.mp3) ; ordre et bornes : `bande` du moteur.
+  const VOL = .55;
 
   const CSS = `
 .clo{position:fixed;inset:0;z-index:2147482000;overflow:hidden;background:#0D0232;color:#FFF6DC;font:600 16px/1.4 "Bricolage Grotesque",system-ui,sans-serif;overscroll-behavior:contain;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -71,18 +71,32 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
   const cleVu = D => cle("pm-cloture") + (D && D.groupe ? "-g" : "-p");
 
   /* ---------- Musique ---------- */
+  // Tout passe par Web Audio : les fondus se font aussi sur iPhone, où la page ne peut pas régler le volume d'une balise audio.
+  // Entre deux morceaux : trois secondes de fondu à puissance constante, le sortant s'assourdit (filtre), un souffle de cymbale fait le lien.
+  // Le son du film de l'enquête, s'il en a un, prend la place de la musique, qui revient sur la chanson.
   function musique(c) {
-    const P = PISTES.map(s => { const a = new Audio(); a.preload = "none"; a.src = BASE + s; a.volume = VOL; return a; }); let on = false, k = -1, tim = 0;
-    const cible = t => { const ch = c.F.chapitres, n = ch.find((x, i) => t < x.t0 + x.d || i === ch.length - 1), z = n.zic, d = ch.find(x => x.zic === z); return [z, z === 2 ? Math.max(0, FIN_PRIX - (c.F.duree - t)) : t - d.t0]; };
-    const baisser = a => { clearInterval(a.b); a.b = setInterval(() => { try { a.volume = Math.max(0, a.volume - VOL / 12); } catch (e) { /* volume imposé */ } if (a.volume <= .02 || ++a.n > 14) { clearInterval(a.b); a.pause(); a.volume = VOL; } }, 60); a.n = 0; };
-    return { get on() { return on; },
-      // Dans le geste du joueur : chaque piste est amorcée, sans quoi iOS refuserait les suivantes.
-      armer() { P.forEach((a, i) => { if (!i) return; a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { if (k !== i) a.pause(); a.muted = false; }, () => { a.muted = false; }); }); on = true; },
-      regler(v) { on = v; if (!v) P.forEach(a => { clearInterval(a.b); a.pause(); a.volume = VOL; }); k = -1; this.suivre(true); },
-      suivre(force) { if (!c.F) return; const joue = on && c.F.lecture && !document.hidden; if (!joue) { P.forEach(a => { if (!a.paused && !a.muted) a.pause(); }); k = -1; return; }
-        const [z, t] = cible(c.F.temps), a = P[z]; if (z !== k) { P.forEach((b, i) => { if (i !== z && !b.paused && !b.muted) baisser(b); }); k = z; clearInterval(a.b); a.volume = VOL; a.muted = false; try { a.currentTime = t; } catch (e) { /* pas prêt */ } const p = a.play(); if (p && p.catch) p.catch(() => { if (k === z && !c.ferme) { on = false; c.icones(); } }); }
-        else if ((force || Math.abs(a.currentTime - t) > 1.2) && a.readyState > 1 && t < (a.duration || 1e3)) try { a.currentTime = t; } catch (e) { /* rien */ } },
-      fin() { clearInterval(tim); P.forEach(a => { clearInterval(a.b); a.pause(); a.removeAttribute("src"); }); } };
+    const AC = window.AudioContext || window.webkitAudioContext, T = {}, lim = (v, a, b) => Math.max(a, Math.min(b, v)); let on = false, cx = null, M = null, film = null, tim = 0, joue = false, der = -1, vent = null;
+    const niveaux = {}; // gains visés, pour le banc
+    const bornes = () => { const F = c.F, L = F.bande.map((x, i) => ({ id: x.id, src: BASE + "audio/cloture-" + x.id + ".mp3", a: x.a, b: x.b, de: x.de, fi: i ? F.fondu : 1.2, fo: i < F.bande.length - 1 ? F.fondu : .05, boucle: x.id !== "final", m: 1 })), p = F.projection; if (p) L.push({ id: "projection", src: p.src, a: p.t0, b: p.t1, de: 0, fi: .25, fo: .5, film: true, m: 1.15 }); return L; };
+    let L = null;
+    const charger = x => { const t = T[x.id] || (T[x.id] = {}); if (t.p) return; t.p = fetch(x.src).then(r => { if (!r.ok && r.status) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, ko) => { const p = cx.decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); })).then(b => { if (c.ferme) return; if (x.film) { let m = 0; const d = b.getChannelData(0); for (let i = 0; i < d.length; i += 37) m = Math.max(m, Math.abs(d[i])); if (m < .01) { t.vide = true; return; } } t.buf = b; }).catch(() => { t.vide = true; }); }; // film sans son : la musique continue
+    const arreter = (t, d = .25) => { const s = t.s; if (!s) return; t.s = null; const n = cx.currentTime; s.e.gain.cancelScheduledValues(n); s.e.gain.setValueAtTime(s.e.gain.value, n); s.e.gain.linearRampToValueAtTime(0, n + d); try { s.n.stop(n + d + .03); } catch (e) { /* déjà fini */ } s.n.onended = () => [s.n, s.e, s.g, s.f].forEach(q => q.disconnect()); };
+    const lancer = (x, t, pos, d) => { const n = cx.createBufferSource(), e = cx.createGain(), g = cx.createGain(), f = cx.createBiquadFilter(), D = t.buf.duration; n.buffer = t.buf; n.loop = x.boucle && !x.film; if (!n.loop && pos >= D) return; pos = n.loop ? pos % D : pos; f.type = "lowpass"; f.frequency.value = 18000; g.gain.value = 0; n.connect(f); f.connect(g); g.connect(e); e.connect(M); const q = cx.currentTime; e.gain.setValueAtTime(0, q); e.gain.linearRampToValueAtTime(1, q + d); n.start(0, pos); t.s = { n, e, g, f, q, pos, D }; };
+    const souffle = () => { if (!vent) { vent = cx.createBuffer(1, cx.sampleRate * 3, cx.sampleRate); const d = vent.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = cx.createBufferSource(), f = cx.createBiquadFilter(), g = cx.createGain(), q = cx.currentTime; n.buffer = vent; f.type = "bandpass"; f.Q.value = .7; f.frequency.setValueAtTime(700, q); f.frequency.exponentialRampToValueAtTime(7500, q + 1.3); g.gain.setValueAtTime(.0001, q); g.gain.exponentialRampToValueAtTime(.055, q + 1.3); g.gain.exponentialRampToValueAtTime(.0001, q + 2.8); n.connect(f); f.connect(g); g.connect(M); n.start(); n.stop(q + 2.9); };
+    const taire = () => { if (!cx || !joue) return; joue = false; const n = cx.currentTime; M.gain.cancelScheduledValues(n); M.gain.setValueAtTime(M.gain.value, n); M.gain.linearRampToValueAtTime(0, n + .22); for (const k in T) arreter(T[k], .22); for (const k in niveaux) niveaux[k] = 0; };
+    const pas1 = () => { if (!cx || !c.F || c.ferme) return; if (!on || !c.F.lecture || document.hidden) return taire(); if (cx.state !== "running") { cx.resume().catch(() => {}); } L = L || bornes(); const t = c.F.temps, n = cx.currentTime;
+      if (!joue) { joue = true; M.gain.cancelScheduledValues(n); M.gain.setValueAtTime(M.gain.value, n); M.gain.linearRampToValueAtTime(VOL, n + .35); }
+      const P = L.find(x => x.film), tp = P && T.projection, voix = tp && tp.buf && P ? lim((t - P.a + .7) / .7, 0, 1) * lim((P.b + .2 - t) / .7, 0, 1) : 0;
+      for (const x of L) { const y = T[x.id]; if (t > x.a - 16 && t < x.b) charger(x); else if (y && y.buf && (t > x.b + 25 || t < x.a - 60)) { arreter(y); delete T[x.id]; continue; }
+        if (t < x.a || t >= x.b) { if (y && y.s) arreter(y); niveaux[x.id] = 0; continue; } const z = T[x.id]; if (!z.buf) continue;
+        const pos = x.de + t - x.a; if (z.s) { const D = z.s.D, ici = z.s.pos + n - z.s.q, ec = z.s.n.loop ? Math.abs(((ici - pos) % D + D * 1.5) % D - D / 2) : Math.abs(ici - pos); if (ec > .3) arreter(z, .25); } if (!z.s) lancer(x, z, pos, x.a === 0 && t < 1 ? .05 : .3); if (!z.s) continue;
+        const e = lim((t - x.a) / x.fi, 0, 1), s = lim((x.b - t) / x.fo, 0, 1), g = Math.sin(e * Math.PI / 2) * Math.sin(s * Math.PI / 2) * x.m * (x.film ? 1 : Math.cos(voix * Math.PI / 2)); niveaux[x.id] = g; z.s.g.gain.setTargetAtTime(g, n, .05); z.s.f.frequency.setTargetAtTime(x.film ? 18000 : 18000 * Math.pow(.05, 1 - s) * Math.pow(.25, 1 - e), n, .06); }
+      const k = L.findIndex((x, i) => i && !x.film && t >= x.a && t < x.a + .4 && !(voix > .5)); if (k > 0 && k !== der) { der = k; souffle(); } else if (k < 0) der = -1; };
+    return { get on() { return on; }, get niveaux() { return niveaux; }, get etat() { return cx ? cx.state : ""; },
+      // Dans le geste du joueur : le contexte sonore s'éveille, et tout le reste suit sans nouveau geste.
+      armer() { if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* réglage absent */ } if (!cx) { try { cx = new AC(); } catch (e) { return; } M = cx.createGain(); M.gain.value = 0; M.connect(cx.destination); const b = cx.createBufferSource(); b.buffer = cx.createBuffer(1, 1, 22050); b.connect(cx.destination); b.start(); tim = setInterval(pas1, 80); } cx.resume().catch(() => {}); on = true; pas1(); },
+      regler(v) { if (v) this.armer(); else { on = false; taire(); } }, suivre: pas1,
+      fin() { clearInterval(tim); on = false; if (cx) { taire(); const x = cx; cx = null; setTimeout(() => x.close().catch(() => {}), 350); } } };
   }
 
   /* ---------- Le film à l'écran ---------- */
@@ -92,8 +106,8 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
     el.innerHTML = '<div class="clo-z"></div><div class="clo-c" hidden><button type="button" data-k="jouer"></button><button type="button" data-k="son"></button><div class="clo-f" role="group" aria-label="Plans du film"></div>' + (pas ? '<button type="button" class="p" data-k="suite">Suivant</button>' : "") + '<button type="button" class="p" data-k="passer">Passer</button></div>'
       + '<div class="clo-r"><i></i><i></i><div class="clo-b"><img src="' + BASE + 'img/logo-p.webp" alt=""><small>Les 25 portes sont closes</small><h2>Le film de Noël en Pharmaco</h2><p class="clo-m"></p><button type="button" class="go1" data-k="lancer" disabled>Chargement…</button><button type="button" class="go2" data-k="tard">' + (revoir ? "Fermer" : "Plus tard") + '</button></div></div><p class="sr" aria-live="polite"></p>';
     document.body.appendChild(el); HT.classList.add("clo-on", "pl-cer-on"); window.PharmacoJeuxSon = true; try { dispatchEvent(new Event("pm-jeux-son")); } catch (e) { /* rien */ }
-    const c = C = { el, F: null, ferme: false, pas }, k = n => q('[data-k="' + n + '"]', el), barre = q(".clo-c", el), rid = q(".clo-r", el), msg = q(".clo-m", el), dit = q(".sr", el), zic = musique(c);
-    msg.textContent = pas ? "Votre appareil demande moins de mouvement : le film se feuillette plan par plan." : "Quatre minutes pour revivre décembre, avec votre meeple dans la distribution.";
+    const c = C = { el, F: null, ferme: false, pas }, k = n => q('[data-k="' + n + '"]', el), barre = q(".clo-c", el), rid = q(".clo-r", el), msg = q(".clo-m", el), dit = q(".sr", el), zic = c.zic = musique(c);
+    msg.textContent = pas ? "Votre appareil demande moins de mouvement : le film se feuillette plan par plan." : "Quelques minutes pour revivre décembre, avec votre meeple dans la distribution.";
     let rebours = 0, loin = 0, tic = 0, reste = 8;
     c.icones = () => { const j = c.F && c.F.lecture; k("jouer").innerHTML = j ? IC.pause : IC.lire; k("jouer").setAttribute("aria-label", j ? "Pause" : "Lecture"); k("jouer").hidden = pas; k("son").innerHTML = zic.on ? IC.son : IC.muet; k("son").setAttribute("aria-label", zic.on ? "Couper la musique" : "Mettre la musique"); k("son").setAttribute("aria-pressed", String(zic.on)); k("son").hidden = pas; };
     const fermer = () => { if (c.ferme) return; c.ferme = true; C = null; clearInterval(rebours); clearInterval(tic); clearTimeout(loin); zic.fin(); if (c.F) c.F.fin(); if (c.url) URL.revokeObjectURL(c.url); el.remove(); HT.classList.remove("clo-on", "pl-cer-on"); window.PharmacoJeuxSon = false; try { dispatchEvent(new Event("pm-jeux-son")); } catch (e) { /* rien */ } removeEventListener("keydown", touche, true); document.removeEventListener("visibilitychange", cache);
@@ -101,20 +115,20 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
     c.fermer = fermer;
     // La cérémonie du film vaut la grande finale du palmarès : notée sur l'appareil, elle ne se rejoue pas d'office.
     const ceremonieVue = () => { if (essai || c.note) return; c.note = true; const p = cle("pm-prix"), v = (lire(p) || "").split(",").filter(Boolean); if (!v.includes("31")) garder(p, v.concat("31").join(",")); garder(cle("pm-ceremonie"), (D.groupe ? "g" : "p") + D.portes.filter(x => x.etat === "close").length + "j" + (D.jour || 0)); };
-    const aller = n => { const L = c.F.chapitres; n = Math.max(0, Math.min(L.length - 1, n)); c.n = n; if (pas) { c.F.aller(L[n].t0 + Math.min(L[n].d - .6, L[n].id === "ouverture" ? 9 : L[n].id === "merci" ? 2 : L[n].d * .86)); k("suite").textContent = n === L.length - 1 ? "Terminer" : "Suivant"; } else { c.F.aller(L[n].t0 + .01); zic.suivre(true); } jauge(); };
+    const aller = n => { const L = c.F.chapitres; n = Math.max(0, Math.min(L.length - 1, n)); c.n = n; if (pas) { c.F.aller(L[n].t0 + Math.min(L[n].d - .6, L[n].id === "ouverture" ? 9 : L[n].id === "merci" ? 2 : L[n].d * .86)); k("suite").textContent = n === L.length - 1 ? "Terminer" : "Suivant"; } else { c.F.aller(L[n].t0 + .01); zic.suivre(); } jauge(); };
     const jauge = () => { const t = c.F.temps; c.F.chapitres.forEach((x, i) => { c.J[i].style.width = Math.max(0, Math.min(1, (t - x.t0) / x.d)) * 100 + "%"; }); };
     const reveil = () => { barre.classList.remove("loin"); clearTimeout(loin); loin = setTimeout(() => barre.classList.add("loin"), 2800); };
     const fin = () => { ceremonieVue(); zic.suivre(); rid.classList.remove("ouvre"); barre.hidden = true; q("small", rid).textContent = "Lot 2026 libéré"; q("h2", rid).textContent = "Fin"; msg.textContent = "Merci d'avoir joué. Le détail des classements reste au palmarès."; const b = k("lancer"); b.textContent = "Revoir le film"; const t = k("tard"); t.textContent = "Fermer"; if (!k("palm")) { const l = document.createElement("div"); l.className = "clo-l"; t.before(l); l.innerHTML = '<button type="button" class="go2" data-k="palm">Voir le palmarès</button>'; l.append(t); } rid.classList.remove("parti"); rid.hidden = false; b.focus({ preventScroll: true }); };
     const partir = geste => { if (!c.F || c.ferme) return; clearInterval(rebours); if (!revoir) garder(cleVu(D), "1"); rid.classList.add("ouvre"); setTimeout(() => { if (rid.classList.contains("ouvre")) rid.hidden = true; }, pas ? 0 : 1600); barre.hidden = false;
       if (geste && !pas) { if (lire("pm-cloture-son") !== "0") zic.armer(); if (!IPAD && el.requestFullscreen && !document.fullscreenElement) try { const p = el.requestFullscreen({ navigationUI: "hide" }); c.fs = true; if (p && p.catch) p.catch(() => { c.fs = false; }); } catch (e) { /* refusé : la page suffit */ } }
-      if (pas) aller(0); else { c.F.aller(0); c.F.lire(); zic.suivre(true); } c.icones(); reveil(); k(pas ? "suite" : "passer").focus({ preventScroll: true }); };
-    const actions = { lancer: () => partir(true), tard: () => { if (!revoir && !c.note) garder(cleVu(D), "1"); fermer(); }, palm: () => { fermer(); location.hash = "#vote"; }, passer: fermer, jouer: () => { if (c.F.lecture) c.F.pause(); else c.F.lire(); zic.suivre(true); c.icones(); }, son: () => { const v = !zic.on; garder("pm-cloture-son", v ? "1" : "0"); zic.regler(v); c.icones(); }, suite: () => (c.n >= c.F.chapitres.length - 1 ? fin() : aller(c.n + 1)) };
+      if (pas) aller(0); else { c.F.aller(0); c.F.lire(); zic.suivre(); } c.icones(); reveil(); k(pas ? "suite" : "passer").focus({ preventScroll: true }); };
+    const actions = { lancer: () => partir(true), tard: () => { if (!revoir && !c.note) garder(cleVu(D), "1"); fermer(); }, palm: () => { fermer(); location.hash = "#vote"; }, passer: fermer, jouer: () => { if (c.F.lecture) c.F.pause(); else c.F.lire(); zic.suivre(); c.icones(); }, son: () => { const v = !zic.on; garder("pm-cloture-son", v ? "1" : "0"); zic.regler(v); c.icones(); }, suite: () => (c.n >= c.F.chapitres.length - 1 ? fin() : aller(c.n + 1)) };
     el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.dataset.n !== undefined) return aller(+b.dataset.n); const f = actions[b.dataset.k]; if (f) f(); });
     ["pointermove", "pointerdown", "focusin"].forEach(n => el.addEventListener(n, reveil, { passive: true }));
     const touche = e => { if (c.ferme) return; if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return rid.hidden || rid.classList.contains("ouvre") ? fermer() : actions.tard(); }
       if (e.key === "Tab") { const B = [...el.querySelectorAll("button")].filter(b => !b.disabled && b.offsetParent !== null), i = B.indexOf(document.activeElement); if (!B.length) return; if (i < 0 || (e.shiftKey ? i === 0 : i === B.length - 1)) { e.preventDefault(); B[e.shiftKey ? B.length - 1 : 0].focus(); } return; }
       if (!c.F || !rid.hidden) return; if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); actions.jouer(); } const ch = c.F.chapitres, n = pas ? c.n : ch.findIndex(x => c.F.temps < x.t0 + x.d); if (e.key === "ArrowRight") { e.preventDefault(); aller(n + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); aller(n - 1); } };
-    addEventListener("keydown", touche, true); const cache = () => zic.suivre(true); document.addEventListener("visibilitychange", cache);
+    addEventListener("keydown", touche, true); const cache = () => zic.suivre(); document.addEventListener("visibilitychange", cache);
     k("tard").focus({ preventScroll: true }); c.icones();
     const bobine = filmEnquete().then(u => { c.url = u; if (c.ferme && u) URL.revokeObjectURL(u); return u; }).catch(() => null);
     (async () => {
@@ -122,8 +136,8 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
       const W = window.PharmacoParticipants, M = window.PharmacoClotureFilm; try { W.maj(D.brigades); } catch (e) { /* noms provisoires */ }
       const F = await M.monter(q(".clo-z", el), { D: M.preparer(D, W), W, film: bobine, calme: pas, auChapitre: x => { dit.textContent = x.nom; if (x.id === "podium") c.podium = true; if (x.id === "merci" && c.podium) ceremonieVue(); }, aLaFin: fin }); if (c.ferme) return F.fin();
       c.F = F; const f = q(".clo-f", el); f.innerHTML = F.chapitres.map((x, i) => '<button type="button" data-n="' + i + '" style="--d:' + x.d + '" aria-label="Plan ' + (i + 1) + " : " + x.nom + '"><s><b></b></s></button>').join(""); c.J = [...f.querySelectorAll("b")];
-      const min = Math.floor(F.duree / 60), s = F.duree % 60; if (!pas) msg.textContent = min + " min " + String(s).padStart(2, "0") + " pour revivre décembre, avec votre meeple dans la distribution.";
-      tic = setInterval(() => { if (!c.ferme && c.F) { jauge(); if (!pas) zic.suivre(); } }, 250);
+      const min = Math.floor(F.duree / 60), s = Math.round(F.duree % 60); if (!pas) msg.textContent = min + " min " + String(s).padStart(2, "0") + " pour revivre décembre, avec votre meeple dans la distribution.";
+      tic = setInterval(() => { if (!c.ferme && c.F) { jauge(); } }, 250);
       const b = k("lancer"); b.disabled = false; b.textContent = pas ? "Feuilleter le film" : "Lancer le film"; b.focus({ preventScroll: true });
       if (!pas && !revoir) { const p = document.createElement("p"); p.style.fontSize = ".85rem"; b.after(p); const dire = () => { p.textContent = "Sans geste de votre part, départ sans le son dans " + reste + " s."; }; dire(); rebours = setInterval(() => { if (document.hidden) return; reste--; if (reste <= 0) { p.remove(); partir(false); } else dire(); }, 1000); el.addEventListener("click", () => p.remove(), { once: true }); }
     })().catch(() => { fermer(); }); // moteur absent ou refusé : la page reprend la main
@@ -151,5 +165,5 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
   const tour = () => { affiche(); tenter(); };
   const debut = () => { if (!essai && Date.now() >= FERME) return; tour(); ["pharmaco-joueur", "pharmaco-groupe", "hashchange"].forEach(e => addEventListener(e, () => [400, 1600, 4000].forEach(d => setTimeout(tour, d)))); document.addEventListener("visibilitychange", () => { if (!document.hidden) tour(); }); setInterval(tour, 15000); };
   if (document.readyState === "complete") debut(); else addEventListener("load", debut);
-  window.PharmacoCloture = { ouvrir, tenter, get film() { return C && C.F; } }; // pour le banc et la maquette
+  window.PharmacoCloture = { ouvrir, tenter, get film() { return C && C.F; }, get son() { return C && C.zic; } }; // pour le banc et la maquette
 })();
