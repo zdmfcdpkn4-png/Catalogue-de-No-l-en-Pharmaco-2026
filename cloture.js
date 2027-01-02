@@ -134,7 +134,8 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
       if (!c.F || !rid.hidden) return; if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); actions.jouer(); } const ch = c.F.chapitres, n = pas ? c.n : ch.findIndex(x => c.F.temps < x.t0 + x.d); if (e.key === "ArrowRight") { e.preventDefault(); aller(n + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); aller(n - 1); } };
     addEventListener("keydown", touche, true); const cache = () => zic.suivre(); document.addEventListener("visibilitychange", cache);
     k("tard").focus({ preventScroll: true }); c.icones();
-    const bobine = filmEnquete().then(u => { c.url = u; if (c.ferme && u) URL.revokeObjectURL(u); return u; }).catch(() => null);
+    const bobine = filmEnquete().catch(() => null).then(u => u || new Promise(ok => setTimeout(ok, 1500)).then(filmEnquete)).then( // second essai : le film de la révélation compte
+      u => { c.url = u; if (c.ferme && u) URL.revokeObjectURL(u); return u; }).catch(() => null);
     (async () => {
       await script("participants.js", () => Boolean(window.PharmacoParticipants)); await script("cloture-film.js", () => Boolean(window.PharmacoClotureFilm)); if (c.ferme) return;
       const W = window.PharmacoParticipants, M = window.PharmacoClotureFilm; try { W.maj(D.brigades); } catch (e) { /* noms provisoires */ }
