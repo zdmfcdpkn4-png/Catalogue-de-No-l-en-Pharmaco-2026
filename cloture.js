@@ -62,6 +62,12 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
       const j = await r.json(), P = j.portes || []; if (j.relecture || !j.prenom || !Array.isArray(j.classement) || !j.classement.length) return null;
       return essai || (P.length >= 25 && P.every(p => p.etat === "close")) ? j : null; } catch (e) { return null; }
   }
+  // Film de clôture de l'enquête : rendu en base64 au joueur après le dénouement (action « film », comme le classeur d'enquête) ; jamais dans le dépôt.
+  async function filmEnquete() {
+    const c = code(), i = qui(); if (!c || !i || !i.pseudo) return null;
+    const r = await fetch("/api/enigme", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c, prenom: i.pseudo, action: "film", tete: false }) }); if (r.status !== 200) return null;
+    const j = await r.json(); if (typeof j.film !== "string") return null; const o = atob(j.film), u = new Uint8Array(o.length); for (let k = 0; k < o.length; k++) u[k] = o.charCodeAt(k); return URL.createObjectURL(new Blob([u], { type: "video/mp4" }));
+  }
   const cleVu = D => cle("pm-cloture") + (D && D.groupe ? "-g" : "-p");
 
   /* ---------- Musique ---------- */
@@ -87,10 +93,10 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
       + '<div class="clo-r"><i></i><i></i><div class="clo-b"><img src="' + BASE + 'img/logo-p.webp" alt=""><small>Les 25 portes sont closes</small><h2>Le film de Noël en Pharmaco</h2><p class="clo-m"></p><button type="button" class="go1" data-k="lancer" disabled>Chargement…</button><button type="button" class="go2" data-k="tard">' + (revoir ? "Fermer" : "Plus tard") + '</button></div></div><p class="sr" aria-live="polite"></p>';
     document.body.appendChild(el); HT.classList.add("clo-on", "pl-cer-on"); window.PharmacoJeuxSon = true; try { dispatchEvent(new Event("pm-jeux-son")); } catch (e) { /* rien */ }
     const c = C = { el, F: null, ferme: false, pas }, k = n => q('[data-k="' + n + '"]', el), barre = q(".clo-c", el), rid = q(".clo-r", el), msg = q(".clo-m", el), dit = q(".sr", el), zic = musique(c);
-    msg.textContent = pas ? "Votre appareil demande moins de mouvement : le film se feuillette plan par plan." : "Trois minutes et demie pour revivre décembre, avec votre meeple dans la distribution.";
+    msg.textContent = pas ? "Votre appareil demande moins de mouvement : le film se feuillette plan par plan." : "Quatre minutes pour revivre décembre, avec votre meeple dans la distribution.";
     let rebours = 0, loin = 0, tic = 0, reste = 8;
     c.icones = () => { const j = c.F && c.F.lecture; k("jouer").innerHTML = j ? IC.pause : IC.lire; k("jouer").setAttribute("aria-label", j ? "Pause" : "Lecture"); k("jouer").hidden = pas; k("son").innerHTML = zic.on ? IC.son : IC.muet; k("son").setAttribute("aria-label", zic.on ? "Couper la musique" : "Mettre la musique"); k("son").setAttribute("aria-pressed", String(zic.on)); k("son").hidden = pas; };
-    const fermer = () => { if (c.ferme) return; c.ferme = true; C = null; clearInterval(rebours); clearInterval(tic); clearTimeout(loin); zic.fin(); if (c.F) c.F.fin(); el.remove(); HT.classList.remove("clo-on", "pl-cer-on"); window.PharmacoJeuxSon = false; try { dispatchEvent(new Event("pm-jeux-son")); } catch (e) { /* rien */ } removeEventListener("keydown", touche, true); document.removeEventListener("visibilitychange", cache);
+    const fermer = () => { if (c.ferme) return; c.ferme = true; C = null; clearInterval(rebours); clearInterval(tic); clearTimeout(loin); zic.fin(); if (c.F) c.F.fin(); if (c.url) URL.revokeObjectURL(c.url); el.remove(); HT.classList.remove("clo-on", "pl-cer-on"); window.PharmacoJeuxSon = false; try { dispatchEvent(new Event("pm-jeux-son")); } catch (e) { /* rien */ } removeEventListener("keydown", touche, true); document.removeEventListener("visibilitychange", cache);
       if (document.fullscreenElement && c.fs) try { document.exitFullscreen().catch(() => {}); } catch (e) { /* rien */ } if (avant && avant.isConnected && avant.focus) try { avant.focus({ preventScroll: true }); } catch (e) { /* rien */ } affiche(); };
     c.fermer = fermer;
     // La cérémonie du film vaut la grande finale du palmarès : notée sur l'appareil, elle ne se rejoue pas d'office.
@@ -110,10 +116,11 @@ html.clo-on,html.clo-on body{overflow:hidden!important}
       if (!c.F || !rid.hidden) return; if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); actions.jouer(); } const ch = c.F.chapitres, n = pas ? c.n : ch.findIndex(x => c.F.temps < x.t0 + x.d); if (e.key === "ArrowRight") { e.preventDefault(); aller(n + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); aller(n - 1); } };
     addEventListener("keydown", touche, true); const cache = () => zic.suivre(true); document.addEventListener("visibilitychange", cache);
     k("tard").focus({ preventScroll: true }); c.icones();
+    const bobine = filmEnquete().then(u => { c.url = u; if (c.ferme && u) URL.revokeObjectURL(u); return u; }).catch(() => null);
     (async () => {
       await script("participants.js", () => Boolean(window.PharmacoParticipants)); await script("cloture-film.js", () => Boolean(window.PharmacoClotureFilm)); if (c.ferme) return;
       const W = window.PharmacoParticipants, M = window.PharmacoClotureFilm; try { W.maj(D.brigades); } catch (e) { /* noms provisoires */ }
-      const F = await M.monter(q(".clo-z", el), { D: M.preparer(D, W), W, calme: pas, auChapitre: x => { dit.textContent = x.nom; if (x.id === "podium") c.podium = true; if (x.id === "merci" && c.podium) ceremonieVue(); }, aLaFin: fin }); if (c.ferme) return F.fin();
+      const F = await M.monter(q(".clo-z", el), { D: M.preparer(D, W), W, film: bobine, calme: pas, auChapitre: x => { dit.textContent = x.nom; if (x.id === "podium") c.podium = true; if (x.id === "merci" && c.podium) ceremonieVue(); }, aLaFin: fin }); if (c.ferme) return F.fin();
       c.F = F; const f = q(".clo-f", el); f.innerHTML = F.chapitres.map((x, i) => '<button type="button" data-n="' + i + '" style="--d:' + x.d + '" aria-label="Plan ' + (i + 1) + " : " + x.nom + '"><s><b></b></s></button>').join(""); c.J = [...f.querySelectorAll("b")];
       const min = Math.floor(F.duree / 60), s = F.duree % 60; if (!pas) msg.textContent = min + " min " + String(s).padStart(2, "0") + " pour revivre décembre, avec votre meeple dans la distribution.";
       tic = setInterval(() => { if (!c.ferme && c.F) { jauge(); if (!pas) zic.suivre(); } }, 250);
