@@ -7,7 +7,8 @@ for (let n = 0; n < 10; n++) for (let h = 0; h < 4; h++) {
   const s = J.creer(n, 0, h), AFF = {}, avant = {}, file = []; let vu = '', t = 0; const poser = (d, f) => file.push([s.t + d, f]);
   const pilote = () => {
     const A = s.a, cle = [s.manche, s.i, A.etat, A.suite.length, A.k, A.milieu, !!A.att].join('/'); for (let i = 0; i < file.length; i++) if (s.t >= file[i][0]) file.splice(i--, 1)[0][1](); if (s.phase !== 'duel' || cle === vu || A.att) return; vu = cle;
-    if (A.etat === 'signe' && A.id !== 'lance') { const q = s.adv.sig.h, d = s.adv.sig.T - 0.2; if (s.adv.sig.feinte) poser(0.5, () => J.appui(s, 0)); else poser(d, () => { if (q === 'haut' || q === 'bas') { J.croix(s, q === 'haut' ? 2 : 0); poser(q === 'haut' ? 0.3 : 0.1, () => J.croix(s, -1)); } else J.appui(s, q === 'onde' ? 3 : 2); }); }
+    if (A.etat === 'signe' && A.id === 'mur') poser(0.25, () => J.appui(s, 1)); else if (A.etat === 'etourdi') poser(0.2, () => J.appui(s, 0));
+    else if (A.etat === 'signe' && A.id !== 'lance') { const q = s.adv.sig.h, d = s.adv.sig.T - 0.2; if (s.adv.sig.feinte) poser(0.5, () => J.appui(s, 0)); else poser(d, () => { if (q === 'haut' || q === 'bas') { J.croix(s, q === 'haut' ? 2 : 0); poser(q === 'haut' ? 0.3 : 0.1, () => J.croix(s, -1)); } else J.appui(s, q === 'onde' ? 3 : 2); }); }
     else if (A.etat === 'vole') poser(0.15, () => { J.appui(s, s.i % 2 ? 0 : 3); poser(0.06, () => J.lacher(s, 3)); });
     else if (A.etat === 'ouvert') { const c = A.k ? A.choix[0] : s.L.combos[s.fait % s.L.combos.length], g = J.lire[c.g[A.k]]; if (!g) return; const agir = () => { if (A.etat !== 'ouvert') return; if (!A.k && J.ecart(s) > J.portee(s, g.por) - 6) { J.croix(s, 1); return poser(0.05, agir); } J.croix(s, g.d === undefined ? -1 : g.d); poser(0.03, () => { J.appui(s, g.b); poser(g.tenu || g.b === 3 && s.fait % 2 ? 0.6 : 0.07, () => { J.lacher(s, g.b); J.croix(s, -1); }); }); }; poser(A.k ? 0.16 : 0.35, agir); }
   };
